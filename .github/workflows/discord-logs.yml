@@ -1,0 +1,47 @@
+name: Project ROSE Discord Logs
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  notify-discord:
+    name: Send project update to Discord
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build and send update
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          COMMIT_URL: ${{ github.event.head_commit.url }}
+          COMMIT_SHA: ${{ github.event.head_commit.id }}
+          ADDED: ${{ join(github.event.head_commit.added, ', ') }}
+          MODIFIED: ${{ join(github.event.head_commit.modified, ', ') }}
+          REMOVED: ${{ join(github.event.head_commit.removed, ', ') }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL secret is missing."
+            exit 1
+          fi
+
+          SHORT_SHA="${COMMIT_SHA:0:7}"
+          FILES="$(printf 'Added: %s\nModified: %s\nRemoved: %s' "${ADDED:-none}" "${MODIFIED:-none}" "${REMOVED:-none}")"
+          MESSAGE="$(printf '🌹 **Project ROSE — GitHub update**\n**Repository:** %s\n**Branch:** %s\n**Updated by:** %s\n**Commit:** %s — %s\n**Files:**\n%s\n[View commit](%s)' "$REPOSITORY" "$BRANCH" "$ACTOR" "$SHORT_SHA" "$COMMIT_MESSAGE" "$FILES" "$COMMIT_URL")"
+
+          if [ "${#MESSAGE}" -gt 1900 ]; then
+            MESSAGE="${MESSAGE:0:1850}…\n[View commit](${COMMIT_URL})"
+          fi
+
+          jq -n --arg content "$MESSAGE" '{content: $content, allowed_mentions: {parse: []}}' > payload.json
+          curl --fail-with-body --silent --show-error \
+            -H "Content-Type: application/json" \
+            --data @payload.json \
+            "$DISCORD_WEBHOOK_URL"
