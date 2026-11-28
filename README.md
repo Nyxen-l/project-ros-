@@ -42,7 +42,7 @@ The current `python -m rose` command is a bootstrap smoke check. It confirms tha
 
 ## Project status
 
-**In development.** The repository now has an installable Python package, a bootstrap entry point, a conservative action-policy helper, and unit tests. The AI provider, desktop HUD, voice features, and system-action executor are not implemented yet.
+**In development.** The repository has an installable Python package, a bootstrap entry point, a conservative action-policy helper, provider-neutral chat message/response types, an `AIProvider` contract, and unit tests. No concrete AI provider, desktop HUD, voice features, or system-action executor is implemented yet.
 
 ## Documentation
 
@@ -63,10 +63,12 @@ project-rose/
 │   ├── __main__.py
 │   └── core/
 │       ├── __init__.py
+│       ├── providers.py
 │       └── safety.py
 └── tests/
     ├── __init__.py
     ├── test_entrypoint.py
+    ├── test_providers.py
     └── test_safety.py
 ```
 

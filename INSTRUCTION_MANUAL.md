@@ -75,9 +75,16 @@ Then try activating the environment again.
 
 ## 4. AI provider and API keys
 
-ROSE is intended to use a replaceable AI provider layer, but no provider is connected yet.
+ROSE now has a provider-neutral contract in `rose/core/providers.py`:
 
-The `.env.example` file is a template only. The current application does not load provider settings or make AI requests. When provider support is implemented:
+- `ChatMessage` represents a system, user, or assistant message.
+- `ChatResponse` represents the assistant's reply and may include the model name.
+- `AIProvider` defines the `complete(messages)` method that future local or hosted provider adapters must implement.
+- `ProviderError` is the common base exception for provider request failures.
+
+This is an interface foundation only. No concrete provider is connected yet, and the current application does not load provider settings or make AI requests. A provider adapter should translate its own request failures into `ProviderError` and return a `ChatResponse`.
+
+The `.env.example` file is a template only. When provider support is implemented:
 
 - Create API keys through the provider's official dashboard.
 - Store keys locally in environment variables or a local `.env` file.
@@ -103,6 +110,7 @@ When reporting a bug, include the OS, Python version, steps to reproduce, and th
 |---|---|---|
 | Python package and bootstrap | Implemented | Provides package metadata and a basic startup check |
 | Action safety policy | Foundation implemented | Evaluates whether a proposed action is allowed, needs confirmation, or is blocked |
+| Provider contract | Foundation implemented | Defines provider-neutral chat messages, responses, and the adapter interface; no provider is connected |
 | Assistant core | Planned | Coordinates conversation and application logic |
 | Providers | Planned | Connects to an AI service through a replaceable interface |
 | Voice | Planned | Handles speech input and spoken output |
@@ -153,7 +161,7 @@ Voice support is planned but not implemented. When it is added, test text mode f
 ## 9. Development roadmap
 
 1. [x] Set up the Python package and application bootstrap entry point.
-2. [ ] Build the assistant core and replaceable provider interface.
+2. [ ] Build the assistant core and connect a provider implementation (the provider-neutral contract foundation is now in place).
 3. [ ] Create the first version of the PyQt6 desktop HUD with dark red and blue accents.
 4. [ ] Add speech input and spoken responses.
 5. [ ] Add settings, logs, and a Windows launcher.
