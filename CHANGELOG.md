@@ -13,3 +13,5 @@ Notable project changes are recorded here. Dates use YYYY-MM-DD.
 - Added `python -m rose` bootstrap and `--version` support; the bootstrap clearly reports that the desktop HUD is not implemented.
 - Added package markers and entry-point tests; `unittest discover` now finds both entry-point and safety tests.
 - Updated the README and instruction manual with the current install, run, and test commands.
+- Hardened the Discord push notifier so a missing webhook secret skips cleanly instead of failing the workflow.
+- Made notification links point directly to the browser commit page and documented secure GitHub secret setup.

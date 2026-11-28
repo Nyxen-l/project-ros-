@@ -163,6 +163,19 @@ Voice support is planned but not implemented. When it is added, test text mode f
 
 This guide should change alongside the code. If a command or feature is not present in the current implementation, treat it as planned rather than available.
 
+## 11. Discord development notifications
+
+The GitHub Actions workflow in `.github/workflows/discord-logs.yml` can post a commit summary to Discord after a push to `main` or `master`. It is a push notifier, not a separate scheduled daily digest; a daily report appears only when the scheduled development run pushes a commit.
+
+To enable it:
+
+1. Create a webhook in your Discord channel settings.
+2. Open the GitHub repository and go to **Settings → Secrets and variables → Actions**.
+3. Create a repository secret named `DISCORD_WEBHOOK_URL`.
+4. Paste the webhook URL into GitHub's secret-value field and save it.
+
+Do not paste the webhook URL into ChatGPT, source code, `.env.example`, or a commit. If the secret is not configured, the workflow skips the notification with a warning instead of failing the run.
+
 ---
 
 **Project:** Project ROSE  
