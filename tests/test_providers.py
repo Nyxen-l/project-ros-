@@ -35,6 +35,27 @@ class ChatMessageTests(unittest.TestCase):
             ChatMessage("user", 123)
 
 
+class ChatResponseTests(unittest.TestCase):
+    def test_blank_response_is_rejected(self):
+        with self.assertRaises(ValueError):
+            ChatResponse("  ")
+
+    def test_non_string_response_is_rejected(self):
+        with self.assertRaises(TypeError):
+            ChatResponse(42)
+
+    def test_blank_model_is_rejected(self):
+        with self.assertRaises(ValueError):
+            ChatResponse("Hello", model=" ")
+
+    def test_non_string_model_is_rejected(self):
+        with self.assertRaises(TypeError):
+            ChatResponse("Hello", model=42)
+
+    def test_model_is_optional(self):
+        self.assertIsNone(ChatResponse("Hello").model)
+
+
 class ProviderContractTests(unittest.TestCase):
     def test_fake_provider_satisfies_protocol(self):
         self.assertIsInstance(FakeProvider(), AIProvider)
