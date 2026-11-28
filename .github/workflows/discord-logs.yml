@@ -28,19 +28,18 @@ jobs:
             exit 0
           fi
 
-          COMMIT_MESSAGE="$(jq -r '.head_commit.message // "Commit pushed"' "$GITHUB_EVENT_PATH")"
-          COMMIT_SHA="$(jq -r '.head_commit.id // empty' "$GITHUB_EVENT_PATH")"
-          COMMIT_SHA="${COMMIT_SHA:-$GITHUB_SHA}"
+          COMMIT_SHA="$GITHUB_SHA"
           COMMIT_URL="https://github.com/${REPOSITORY}/commit/${COMMIT_SHA}"
-          ADDED="$(jq -r '(.head_commit.added // []) | join(", ")' "$GITHUB_EVENT_PATH")"
-          MODIFIED="$(jq -r '(.head_commit.modified // []) | join(", ")' "$GITHUB_EVENT_PATH")"
-          REMOVED="$(jq -r '(.head_commit.removed // []) | join(", ")' "$GITHUB_EVENT_PATH")"
           SHORT_SHA="${COMMIT_SHA:0:7}"
+          COMMIT_MESSAGES="$(jq -r '[.commits[]?.message // empty] | if length == 0 then [.head_commit.message // "Commit pushed"] else . end | map(gsub("\\n"; " ")) | join(" | ")' "$GITHUB_EVENT_PATH")"
+          ADDED="$(jq -r '[.commits[]?.added[]?, .head_commit.added[]?] | unique | join(", ")' "$GITHUB_EVENT_PATH")"
+          MODIFIED="$(jq -r '[.commits[]?.modified[]?, .head_commit.modified[]?] | unique | join(", ")' "$GITHUB_EVENT_PATH")"
+          REMOVED="$(jq -r '[.commits[]?.removed[]?, .head_commit.removed[]?] | unique | join(", ")' "$GITHUB_EVENT_PATH")"
           FILES="$(printf 'Added: %s\nModified: %s\nRemoved: %s' "${ADDED:-none}" "${MODIFIED:-none}" "${REMOVED:-none}")"
-          MESSAGE="$(printf '🌹 **Project ROSE — GitHub update**\n**Repository:** %s\n**Branch:** %s\n**Pushed by:** %s\n**Commit:** %s — %s\n**Files:**\n%s\n[View commit](%s)' "$REPOSITORY" "$BRANCH" "$ACTOR" "$SHORT_SHA" "$COMMIT_MESSAGE" "$FILES" "$COMMIT_URL")"
+          MESSAGE="$(printf '🌹 **Project ROSE — GitHub update**\n**Repository:** %s\n**Branch:** %s\n**Pushed by:** %s\n**Commit:** %s\n**Included commit messages:** %s\n**Files changed across this push:**\n%s\n[View latest commit](%s)' "$REPOSITORY" "$BRANCH" "$ACTOR" "$SHORT_SHA" "$COMMIT_MESSAGES" "$FILES" "$COMMIT_URL")"
 
           if [ "${#MESSAGE}" -gt 1900 ]; then
-            MESSAGE="${MESSAGE:0:1850}…\n[View commit](${COMMIT_URL})"
+            MESSAGE="${MESSAGE:0:1850}…\n[View latest commit](${COMMIT_URL})"
           fi
 
           jq -n --arg content "$MESSAGE" '{content: $content, allowed_mentions: {parse: []}}' > payload.json
