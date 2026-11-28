@@ -4,7 +4,7 @@
 
 ROSE is my take on a desktop assistant: something useful, responsive, and comfortable to work with, with a proper desktop interface instead of just another chat window.
 
-I'm building it in stages, focusing on getting the foundations right before adding more advanced features. This repository is where I'll keep the project documentation, setup notes, and development progress.
+I'm building it in stages, focusing on getting the foundations right before adding more advanced features. This repository contains the project documentation and the first pieces of the Python foundation.
 
 ## What I want ROSE to do
 
@@ -14,7 +14,7 @@ I'm building it in stages, focusing on getting the foundations right before addi
 - **Windows integration** — make ROSE easy to launch and use on my PC.
 - **Useful tools** — gradually add practical desktop and developer workflows.
 
-These are the goals for the project. A feature should only be considered complete once I've implemented and tested it.
+These are project goals. A feature should only be considered complete once it has been implemented and tested.
 
 ## Planned technology
 
@@ -24,33 +24,51 @@ These are the goals for the project. A feature should only be considered complet
 - Environment variables for API credentials
 - Separate modules for assistant logic, voice, and interface
 
-The exact dependencies may change as development continues.
+The current Python package uses only the standard library at runtime. UI and provider dependencies will be added when those components are implemented.
+
+## Quick start
+
+From the repository folder in PowerShell:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e .
+python -m rose --version
+python -m unittest discover -v
+```
+
+The current `python -m rose` command is a bootstrap smoke check. It confirms that the package can start, then reports that the desktop HUD is not implemented yet. It does not launch a finished assistant.
 
 ## Project status
 
-**In development.** This repository currently contains the project documentation and setup direction. The runnable application and its dependencies will be added as I build and test them.
+**In development.** The repository now has an installable Python package, a bootstrap entry point, a conservative action-policy helper, and unit tests. The AI provider, desktop HUD, voice features, and system-action executor are not implemented yet.
 
 ## Documentation
 
-- [Instruction Manual](INSTRUCTION_MANUAL.md) — setup direction, configuration, troubleshooting, and development workflow.
+- [Instruction Manual](INSTRUCTION_MANUAL.md) — setup, configuration, troubleshooting, and development workflow.
 
-## Planned structure
+## Current structure
 
 ```text
 project-rose/
-├── README.md
-├── INSTRUCTION_MANUAL.md
-├── .gitignore
 ├── .env.example
-└── src/
-    ├── main.py
-    ├── assistant/
-    ├── interface/
-    ├── voice/
-    └── providers/
+├── .gitignore
+├── CHANGELOG.md
+├── INSTRUCTION_MANUAL.md
+├── README.md
+├── pyproject.toml
+├── rose/
+│   ├── __init__.py
+│   ├── __main__.py
+│   └── core/
+│       ├── __init__.py
+│       └── safety.py
+└── tests/
+    ├── __init__.py
+    ├── test_entrypoint.py
+    └── test_safety.py
 ```
-
-This is the intended structure; folders and files will appear as the implementation takes shape.
 
 ## Security
 

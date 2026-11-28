@@ -1,6 +1,6 @@
 # Project ROSE — Instruction Manual
 
-This is the setup and development guide for my Project ROSE desktop assistant. ROSE is still under development, so some instructions describe the planned workflow rather than features that are already available in a released application.
+This is the setup and development guide for my Project ROSE desktop assistant. ROSE is still under development, so this manual distinguishes working foundation pieces from planned features.
 
 ## 1. About ROSE
 
@@ -10,19 +10,17 @@ The visual direction is a dark interface with red and blue accents. I want the a
 
 ## 2. Requirements
 
-The planned baseline is:
+The current baseline is:
 
 - Windows 10 or Windows 11
 - Python 3.11 or newer (64-bit recommended)
-- Internet access for cloud AI providers
-- A valid API key for the provider being used
-- A microphone and speakers or headphones for voice features
+- Internet access when installing the build backend or using a future cloud AI provider
 
-Additional packages may be required as voice and interface components are implemented.
+A microphone, speakers, PyQt6, and provider credentials will be needed only when the related features are implemented.
 
 ## 3. First-time setup
 
-When the application source and dependency file are available, use this general workflow:
+From the repository folder in PowerShell:
 
 1. Install Python 3.11 or newer.
 2. Clone or download this repository.
@@ -39,15 +37,33 @@ When the application source and dependency file are available, use this general 
    .\.venv\Scripts\Activate.ps1
    ```
 
-6. When `requirements.txt` is added, install the dependencies:
+6. Install the local package in editable mode:
 
    ```powershell
-   python -m pip install -r requirements.txt
+   python -m pip install -e .
    ```
 
-7. Copy `.env.example` to `.env` when the application supports environment configuration.
-8. Add your own provider key to the local `.env` file.
-9. Follow the launch command documented for the current working build.
+   The build backend is declared in `pyproject.toml`. If it is not already installed, pip may need internet access to download it.
+
+7. Check the package version:
+
+   ```powershell
+   python -m rose --version
+   ```
+
+8. Run the current bootstrap smoke check:
+
+   ```powershell
+   python -m rose
+   ```
+
+   It prints a status message and exits. It does **not** launch a desktop HUD or a finished AI assistant.
+
+9. Run the test suite:
+
+   ```powershell
+   python -m unittest discover -v
+   ```
 
 If PowerShell blocks activation, this command changes the execution policy only for the current PowerShell process:
 
@@ -57,13 +73,11 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 Then try activating the environment again.
 
-**Important:** The current repository is documentation-first. Do not expect the application to launch until its source code and dependencies have been added.
-
 ## 4. AI provider and API keys
 
-ROSE is intended to use a replaceable AI provider layer. The exact environment variable names will be finalized alongside the provider implementation.
+ROSE is intended to use a replaceable AI provider layer, but no provider is connected yet.
 
-General rules:
+The `.env.example` file is a template only. The current application does not load provider settings or make AI requests. When provider support is implemented:
 
 - Create API keys through the provider's official dashboard.
 - Store keys locally in environment variables or a local `.env` file.
@@ -73,31 +87,33 @@ General rules:
 
 ## 5. Running and testing
 
-Once a runnable build is available:
+The current runnable command is only a bootstrap check:
 
-1. Activate the virtual environment.
-2. Confirm that the required environment variables are set.
-3. Launch ROSE using the command documented for that build.
-4. Test text conversation before enabling voice.
-5. Test microphone input and speaker output separately.
-6. Check the application logs when something fails.
-7. When reporting a bug, include the OS, Python version, steps to reproduce, and the relevant error message. Remove API keys and personal information from logs first.
+- `python -m rose --version` prints the package version.
+- `python -m rose` confirms that the package entry point runs and clearly reports that the HUD is not implemented.
+- `python -m unittest discover -v` runs the standard-library unit tests.
 
-## 6. Planned components
+There is not yet a chat window, voice pipeline, AI request handler, or Windows desktop launcher. Do not treat the bootstrap message as a completed application.
 
-| Component | Purpose |
-|---|---|
-| Assistant core | Coordinates conversation and application logic |
-| Providers | Connects to an AI service through a replaceable interface |
-| Voice | Handles speech input and spoken output |
-| Interface | Displays the desktop HUD and settings |
-| Launcher | Starts the application on Windows |
+When reporting a bug, include the OS, Python version, steps to reproduce, and the relevant error message. Remove API keys and personal information from logs first.
 
-This table describes the intended design. A component is not implemented just because it appears here.
+## 6. Current and planned components
+
+| Component | Status | Purpose |
+|---|---|---|
+| Python package and bootstrap | Implemented | Provides package metadata and a basic startup check |
+| Action safety policy | Foundation implemented | Evaluates whether a proposed action is allowed, needs confirmation, or is blocked |
+| Assistant core | Planned | Coordinates conversation and application logic |
+| Providers | Planned | Connects to an AI service through a replaceable interface |
+| Voice | Planned | Handles speech input and spoken output |
+| Interface | Planned | Displays the desktop HUD and settings |
+| Launcher | Planned | Starts the application on Windows |
+
+The safety policy is a decision helper only; it does not execute or enforce system actions by itself.
 
 ## 7. Safety and permissions
 
-I want ROSE to be clear about what it is doing. Sensitive actions should require confirmation instead of happening silently.
+ROSE should be clear about what it is doing. Sensitive actions should require confirmation instead of happening silently.
 
 Examples include:
 
@@ -108,6 +124,8 @@ Examples include:
 - sending messages or publishing content
 - accessing private account information
 
+The current policy helper permits read-only actions, requires confirmation for reversible changes, and blocks destructive or unknown-risk actions by default. It is not yet connected to an action executor.
+
 Do not give ROSE passwords, recovery codes, or other secrets in chat.
 
 ## 8. Troubleshooting
@@ -116,30 +134,34 @@ Do not give ROSE passwords, recovery codes, or other secrets in chat.
 
 Install Python and enable the option to add it to PATH, or use the Windows Python launcher (`py`).
 
-### Dependency installation fails
+### Virtual environment activation is blocked
 
-Check the Python version and internet connection. If a package host is unavailable, retry later and keep the full error message before changing package versions.
+Use the process-scoped PowerShell execution-policy command shown in the setup section, then activate the environment again.
+
+### Editable installation fails
+
+Check the Python version and internet connection. Pip may need to download the declared setuptools build backend. Keep the full error message before changing package versions.
 
 ### AI provider request fails
 
-Check the provider key, account limits, configured model, and network connection. Never share the API key in an issue or screenshot.
+Provider requests are not implemented yet. Once they are, check the provider key, account limits, configured model, and network connection. Never share the API key in an issue or screenshot.
 
 ### Voice is delayed or unavailable
 
-Test text mode first. Check microphone permissions and selected audio devices. Close unnecessary applications if the PC is low on available memory.
+Voice support is planned but not implemented. When it is added, test text mode first and then check microphone permissions and selected audio devices.
 
 ## 9. Development roadmap
 
-1. Set up the Python project and application entry point.
-2. Build the assistant core and provider interface.
-3. Create the first version of the desktop HUD.
-4. Add speech input and spoken responses.
-5. Add settings, logs, and a Windows launcher.
-6. Test the features and document a stable release.
+1. [x] Set up the Python package and application bootstrap entry point.
+2. [ ] Build the assistant core and replaceable provider interface.
+3. [ ] Create the first version of the PyQt6 desktop HUD with dark red and blue accents.
+4. [ ] Add speech input and spoken responses.
+5. [ ] Add settings, logs, and a Windows launcher.
+6. [ ] Test the integrated features and document a stable release.
 
 ## 10. Keeping this manual current
 
-I'll update this guide as the implementation changes. If a command or feature is not present in the current code, treat it as planned rather than available.
+This guide should change alongside the code. If a command or feature is not present in the current implementation, treat it as planned rather than available.
 
 ---
 
