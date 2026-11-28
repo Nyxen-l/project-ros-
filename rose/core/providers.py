@@ -31,6 +31,17 @@ class ChatResponse:
     content: str
     model: str | None = None
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.content, str):
+            raise TypeError("Chat response content must be a string.")
+        if not self.content.strip():
+            raise ValueError("Chat response content must not be empty.")
+        if self.model is not None:
+            if not isinstance(self.model, str):
+                raise TypeError("Chat response model must be a string or None.")
+            if not self.model.strip():
+                raise ValueError("Chat response model must not be empty when provided.")
+
 
 @runtime_checkable
 class AIProvider(Protocol):
