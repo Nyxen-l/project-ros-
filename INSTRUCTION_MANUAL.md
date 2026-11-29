@@ -14,9 +14,9 @@ The current baseline is:
 
 - Windows 10 or Windows 11
 - Python 3.11 or newer (64-bit recommended)
-- Internet access when installing the build backend or using a future cloud AI provider
+- Internet access when installing the build backend or using the OpenAI provider
 
-A microphone, speakers, PyQt6, and provider credentials will be needed only when the related features are implemented.
+A microphone, speakers, PyQt6, and provider credentials will be needed only when the related features are implemented or used.
 
 ## 3. First-time setup
 
@@ -75,22 +75,43 @@ Then try activating the environment again.
 
 ## 4. AI provider and API keys
 
-ROSE now has a provider-neutral contract in `rose/core/providers.py`:
+ROSE has provider-neutral contracts in `rose/core/providers.py`:
 
 - `ChatMessage` represents a system, user, or assistant message.
 - `ChatResponse` represents the assistant's reply and may include the model name.
-- `AIProvider` defines the `complete(messages)` method that future local or hosted provider adapters must implement.
+- `AIProvider` defines the `complete(messages)` method that provider adapters implement.
 - `ProviderError` is the common base exception for provider request failures.
 
-This is an interface foundation only. No concrete provider is connected yet, and the current application does not load provider settings or make AI requests. A provider adapter should translate its own request failures into `ProviderError` and return a `ChatResponse`.
+The first concrete adapter is `OpenAIChatProvider` in `rose/providers/openai.py`:
 
-The `.env.example` file is a template only. When provider support is implemented:
+- It sends chat messages to OpenAI's Chat Completions endpoint using Python's standard library.
+- `OpenAIChatProvider.from_env()` reads `OPENAI_API_KEY` from the process environment.
+- `OPENAI_MODEL` selects the model and defaults to `gpt-4o-mini`.
+- It returns the common `ChatResponse` type and raises sanitized `ProviderError` messages for HTTP, network, and malformed-response failures.
+- It does not print the API key or include it in its error messages.
+- It does not automatically load a local `.env` file. The `.env.example` file is a template only.
+
+Example usage after configuring the process environment:
+
+```python
+from rose.core.providers import ChatMessage
+from rose.providers import OpenAIChatProvider
+
+provider = OpenAIChatProvider.from_env()
+reply = provider.complete([ChatMessage("user", "Hello, ROSE.")])
+print(reply.content)
+```
+
+This example makes a real API request and may incur usage charges. Check the provider's current pricing and account limits before using it. The automated provider tests mock the network; they do not verify a live API key, account, model availability, or network connection. The adapter is not yet connected to the ROSE bootstrap command or a desktop conversation interface.
+
+The `.env.example` file is a template only. When configuring credentials:
 
 - Create API keys through the provider's official dashboard.
-- Store keys locally in environment variables or a local `.env` file.
-- Keep `.env` out of Git and never paste a real key into source code.
+- Make `OPENAI_API_KEY` available as an environment variable to the process that launches ROSE.
+- Set `OPENAI_MODEL` if you want a model other than the default.
+- Keep real keys out of source code, screenshots, chat messages, and Git commits.
 - If a key is accidentally exposed, revoke it and generate a replacement.
-- Check provider pricing and usage limits before using a paid API.
+- Check provider pricing and usage limits before making requests.
 
 ## 5. Running and testing
 
@@ -98,9 +119,9 @@ The current runnable command is only a bootstrap check:
 
 - `python -m rose --version` prints the package version.
 - `python -m rose` confirms that the package entry point runs and clearly reports that the HUD is not implemented.
-- `python -m unittest discover -v` runs the standard-library unit tests.
+- `python -m unittest discover -v` runs the standard-library unit tests, including mocked provider tests.
 
-There is not yet a chat window, voice pipeline, AI request handler, or Windows desktop launcher. Do not treat the bootstrap message as a completed application.
+There is not yet a chat window, voice pipeline, assistant orchestrator, or Windows desktop launcher. Do not treat the bootstrap message or the provider adapter alone as a completed application.
 
 When reporting a bug, include the OS, Python version, steps to reproduce, and the relevant error message. Remove API keys and personal information from logs first.
 
@@ -110,9 +131,10 @@ When reporting a bug, include the OS, Python version, steps to reproduce, and th
 |---|---|---|
 | Python package and bootstrap | Implemented | Provides package metadata and a basic startup check |
 | Action safety policy | Foundation implemented | Evaluates whether a proposed action is allowed, needs confirmation, or is blocked |
-| Provider contract | Foundation implemented | Defines provider-neutral chat messages, responses, and the adapter interface; no provider is connected |
+| Provider contract | Foundation implemented | Defines provider-neutral chat messages, responses, and the adapter interface |
+| OpenAI provider adapter | Initial implementation | Sends Chat Completions requests and normalizes responses; not yet wired into assistant orchestration |
 | Assistant core | Planned | Coordinates conversation and application logic |
-| Providers | Planned | Connects to an AI service through a replaceable interface |
+| Additional providers | Planned | Adds local or hosted adapters through the same interface |
 | Voice | Planned | Handles speech input and spoken output |
 | Interface | Planned | Displays the desktop HUD and settings |
 | Launcher | Planned | Starts the application on Windows |
@@ -150,9 +172,13 @@ Use the process-scoped PowerShell execution-policy command shown in the setup se
 
 Check the Python version and internet connection. Pip may need to download the declared setuptools build backend. Keep the full error message before changing package versions.
 
-### AI provider request fails
+### OpenAI API key is missing
 
-Provider requests are not implemented yet. Once they are, check the provider key, account limits, configured model, and network connection. Never share the API key in an issue or screenshot.
+The adapter reads the process environment; it does not load `.env` automatically. Check whether `OPENAI_API_KEY` is configured for the same process or terminal that launches ROSE. Do not paste the key into an issue or screenshot.
+
+### OpenAI request fails
+
+Check the HTTP status, network connection, configured model, and provider account limits. The adapter deliberately omits response bodies from errors to avoid exposing sensitive information. Automated tests use mocked responses, so they cannot confirm live account or model access.
 
 ### Voice is delayed or unavailable
 
@@ -161,7 +187,7 @@ Voice support is planned but not implemented. When it is added, test text mode f
 ## 9. Development roadmap
 
 1. [x] Set up the Python package and application bootstrap entry point.
-2. [ ] Build the assistant core and connect a provider implementation (the provider-neutral contract foundation is now in place).
+2. [ ] Build the assistant core and connect provider implementations (the provider contract and first OpenAI adapter are in place; end-to-end orchestration remains).
 3. [ ] Create the first version of the PyQt6 desktop HUD with dark red and blue accents.
 4. [ ] Add speech input and spoken responses.
 5. [ ] Add settings, logs, and a Windows launcher.
