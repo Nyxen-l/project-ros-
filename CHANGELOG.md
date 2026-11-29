@@ -4,6 +4,11 @@ Notable project changes are recorded here. Dates use YYYY-MM-DD.
 
 ## 2026-11-29
 
+- Hardened the action safety policy so only an actual boolean can count as explicit confirmation; truthy values such as strings or integers are rejected.
+- Added a regression test covering non-boolean confirmation values.
+- Updated the instruction manual to document strict confirmation handling.
+- Ran the focused action-policy tests locally: all 6 passed.
+
 - Added the first concrete `OpenAIChatProvider` adapter using Python's standard library.
 - Added environment-based API key configuration through `OPENAI_API_KEY` and model selection through `OPENAI_MODEL`.
 - Normalized successful chat completions to the shared `ChatResponse` type.

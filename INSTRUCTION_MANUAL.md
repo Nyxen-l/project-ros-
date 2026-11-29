@@ -154,7 +154,7 @@ Examples include:
 - sending messages or publishing content
 - accessing private account information
 
-The current policy helper permits read-only actions, requires confirmation for reversible changes, and blocks destructive or unknown-risk actions by default. It is not yet connected to an action executor.
+The current policy helper permits read-only actions, requires confirmation for reversible changes, and blocks destructive or unknown-risk actions by default. The confirmation flag must be an actual boolean; other values raise a `TypeError` instead of being treated as approval. The helper is not yet connected to an action executor.
 
 Do not give ROSE passwords, recovery codes, or other secrets in chat.
 

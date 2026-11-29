@@ -30,7 +30,12 @@ def evaluate_action(risk: ActionRisk, *, confirmed: bool = False) -> PolicyDecis
 
     Read-only actions are allowed. Reversible changes require explicit user
     confirmation. Destructive and unclassified actions are blocked by default.
+    The confirmation flag must be a boolean; truthy non-boolean values are
+    rejected rather than being treated as user approval.
     """
+    if not isinstance(confirmed, bool):
+        raise TypeError("The confirmation flag must be a boolean.")
+
     if risk is ActionRisk.READ_ONLY:
         return PolicyDecision(
             allowed=True,

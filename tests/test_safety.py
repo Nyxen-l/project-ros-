@@ -28,6 +28,12 @@ class EvaluateActionTests(unittest.TestCase):
         decision = evaluate_action(ActionRisk.UNKNOWN, confirmed=True)
         self.assertFalse(decision.allowed)
 
+    def test_non_boolean_confirmation_is_rejected(self):
+        for value in ("yes", 1, None):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    evaluate_action(ActionRisk.REVERSIBLE, confirmed=value)
+
 
 if __name__ == "__main__":
     unittest.main()
