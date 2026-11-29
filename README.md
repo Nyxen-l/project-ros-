@@ -24,7 +24,7 @@ These are project goals. A feature should only be considered complete once it ha
 - Environment variables for API credentials
 - Separate modules for assistant logic, voice, and interface
 
-The current Python package uses only the standard library at runtime. UI and provider dependencies will be added when those components are implemented.
+The current package uses only the Python standard library at runtime. The first OpenAI adapter uses `urllib`; UI and voice dependencies will be added when those components are implemented.
 
 ## Quick start
 
@@ -42,7 +42,7 @@ The current `python -m rose` command is a bootstrap smoke check. It confirms tha
 
 ## Project status
 
-**In development.** The repository has an installable Python package, a bootstrap entry point, a conservative action-policy helper, provider-neutral chat message/response types, an `AIProvider` contract, and unit tests. No concrete AI provider, desktop HUD, voice features, or system-action executor is implemented yet.
+**In development.** The repository has an installable Python package, a bootstrap entry point, a conservative action-policy helper, provider-neutral chat message/response types, an `AIProvider` contract, and an initial OpenAI Chat Completions adapter with mocked unit tests. The adapter is not yet wired into an assistant orchestrator or desktop UI. No desktop HUD, voice features, or system-action executor is implemented yet.
 
 ## Documentation
 
@@ -61,21 +61,26 @@ project-rose/
 ├── rose/
 │   ├── __init__.py
 │   ├── __main__.py
-│   └── core/
+│   ├── core/
+│   │   ├── __init__.py
+│   │   ├── providers.py
+│   │   └── safety.py
+│   └── providers/
 │       ├── __init__.py
-│       ├── providers.py
-│       └── safety.py
+│       └── openai.py
 └── tests/
     ├── __init__.py
     ├── test_entrypoint.py
+    ├── test_openai_provider.py
     ├── test_providers.py
     └── test_safety.py
 ```
 
 ## Security
 
-- Keep API keys in environment variables or a local `.env` file.
+- Keep API keys in environment variables or a local secret store.
 - Never commit `.env`, tokens, passwords, or private configuration.
+- The current OpenAI adapter reads `OPENAI_API_KEY` from the process environment; it does not automatically load a local `.env` file.
 - Review actions that modify files, run commands, or affect the system.
 - Only connect accounts and services you are authorized to use.
 
