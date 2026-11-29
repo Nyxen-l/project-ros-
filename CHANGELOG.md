@@ -2,6 +2,16 @@
 
 Notable project changes are recorded here. Dates use YYYY-MM-DD.
 
+## 2026-11-29
+
+- Added the first concrete `OpenAIChatProvider` adapter using Python's standard library.
+- Added environment-based API key configuration through `OPENAI_API_KEY` and model selection through `OPENAI_MODEL`.
+- Normalized successful chat completions to the shared `ChatResponse` type.
+- Added sanitized provider errors for HTTP, network, and malformed-response failures; credentials and response bodies are not included in error messages.
+- Added 13 mocked unit tests for request construction, protocol compatibility, environment configuration, invalid inputs, and error handling.
+- Ran the 13 new provider tests locally: all passed. No live OpenAI request was made.
+- Updated the README, instruction manual, and environment template to document the adapter and its current limitations.
+
 ## 2026-11-28
 
 - Added a conservative action policy in `rose/core/safety.py`.
