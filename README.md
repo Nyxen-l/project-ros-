@@ -42,7 +42,7 @@ The current `python -m rose` command is a bootstrap smoke check. It confirms tha
 
 ## Project status
 
-**In development.** The repository has an installable Python package, a bootstrap entry point, a conservative action-policy helper, provider-neutral chat message/response types, an `AIProvider` contract, and an initial OpenAI Chat Completions adapter with mocked unit tests. The adapter is not yet wired into an assistant orchestrator or desktop UI. No desktop HUD, voice features, or system-action executor is implemented yet.
+**In development.** The repository has an installable Python package, a bootstrap entry point, a conservative action-policy helper, provider-neutral chat message/response types, an `AIProvider` contract, an initial in-memory `AssistantSession`, and an OpenAI Chat Completions adapter with mocked unit tests. The assistant session can coordinate text turns through a compatible provider, but it is not wired into the bootstrap command or a desktop UI. No desktop HUD, voice features, persistent chat storage, or system-action executor is implemented yet.
 
 ## Documentation
 
@@ -63,6 +63,7 @@ project-rose/
 │   ├── __main__.py
 │   ├── core/
 │   │   ├── __init__.py
+│   │   ├── assistant.py
 │   │   ├── providers.py
 │   │   └── safety.py
 │   └── providers/
@@ -70,6 +71,7 @@ project-rose/
 │       └── openai.py
 └── tests/
     ├── __init__.py
+    ├── test_assistant.py
     ├── test_entrypoint.py
     ├── test_openai_provider.py
     ├── test_providers.py
