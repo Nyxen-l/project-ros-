@@ -2,6 +2,17 @@
 
 Notable project changes are recorded here. Dates use YYYY-MM-DD.
 
+## 2026-11-30
+
+- Added `AssistantSession`, a provider-neutral in-memory conversation orchestrator that works with the existing `AIProvider` contract.
+- Added optional system prompts, follow-up context, immutable history snapshots, and a reset method.
+- Conversation turns are recorded only after a valid `ChatResponse`; provider failures and invalid return values leave existing history unchanged.
+- Added eight focused tests for conversation flow, system prompts, reset behavior, provider failures, invalid responses, and input validation.
+- Ran the eight focused assistant-session tests in an isolated Python 3.13.5 harness: all passed.
+- Ran `compileall` against the assistant module and tests: passed.
+- Updated the README and instruction manual with usage, limitations, and roadmap status.
+- The session is in-memory only: persistence, context trimming, streaming, retries, tool execution, and desktop UI integration remain planned.
+
 ## 2026-11-29
 
 - Hardened the action safety policy so only an actual boolean can count as explicit confirmation; truthy values such as strings or integers are rejected.
