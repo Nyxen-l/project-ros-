@@ -91,18 +91,26 @@ The first concrete adapter is `OpenAIChatProvider` in `rose/providers/openai.py`
 - It does not print the API key or include it in its error messages.
 - It does not automatically load a local `.env` file. The `.env.example` file is a template only.
 
+The initial conversation orchestrator is `AssistantSession` in `rose/core/assistant.py`. It accepts any object implementing `AIProvider`, optionally sends a system prompt, includes successful previous turns in follow-up requests, and exposes a read-only history snapshot. A turn is added to history only after the provider returns a valid `ChatResponse`; a provider failure or invalid response leaves the previous history unchanged. Calling `reset()` clears the conversation while keeping the configured system prompt.
+
 Example usage after configuring the process environment:
 
 ```python
-from rose.core.providers import ChatMessage
+from rose.core.assistant import AssistantSession
 from rose.providers import OpenAIChatProvider
 
 provider = OpenAIChatProvider.from_env()
-reply = provider.complete([ChatMessage("user", "Hello, ROSE.")])
+assistant = AssistantSession(
+    provider,
+    system_prompt="You are ROSE, a helpful desktop assistant.",
+)
+reply = assistant.send("Hello, ROSE.")
 print(reply.content)
 ```
 
-This example makes a real API request and may incur usage charges. Check the provider's current pricing and account limits before using it. The automated provider tests mock the network; they do not verify a live API key, account, model availability, or network connection. The adapter is not yet connected to the ROSE bootstrap command or a desktop conversation interface.
+This example makes a real API request and may incur usage charges. Check the provider's current pricing and account limits before using it. The automated tests mock the network; they do not verify a live API key, account, model availability, or network connection.
+
+The assistant session currently keeps conversation history in memory only. It does not persist chats, trim old context, stream responses, retry requests, execute tools, or connect to the desktop interface. Each follow-up sends the complete successful conversation history, so long sessions can increase request size and usage. The session is not yet connected to the ROSE bootstrap command or a desktop conversation interface.
 
 The `.env.example` file is a template only. When configuring credentials:
 
@@ -119,9 +127,9 @@ The current runnable command is only a bootstrap check:
 
 - `python -m rose --version` prints the package version.
 - `python -m rose` confirms that the package entry point runs and clearly reports that the HUD is not implemented.
-- `python -m unittest discover -v` runs the standard-library unit tests, including mocked provider tests.
+- `python -m unittest discover -v` runs the standard-library unit tests, including mocked provider and assistant-session tests.
 
-There is not yet a chat window, voice pipeline, assistant orchestrator, or Windows desktop launcher. Do not treat the bootstrap message or the provider adapter alone as a completed application.
+The `AssistantSession` can be used from Python code to coordinate text conversations through a configured provider, but there is not yet a chat window, voice pipeline, assistant tool executor, or Windows desktop launcher. Do not treat the bootstrap message or the provider/session foundation alone as a completed application.
 
 When reporting a bug, include the OS, Python version, steps to reproduce, and the relevant error message. Remove API keys and personal information from logs first.
 
@@ -132,14 +140,14 @@ When reporting a bug, include the OS, Python version, steps to reproduce, and th
 | Python package and bootstrap | Implemented | Provides package metadata and a basic startup check |
 | Action safety policy | Foundation implemented | Evaluates whether a proposed action is allowed, needs confirmation, or is blocked |
 | Provider contract | Foundation implemented | Defines provider-neutral chat messages, responses, and the adapter interface |
-| OpenAI provider adapter | Initial implementation | Sends Chat Completions requests and normalizes responses; not yet wired into assistant orchestration |
-| Assistant core | Planned | Coordinates conversation and application logic |
+| OpenAI provider adapter | Initial implementation | Sends Chat Completions requests and normalizes responses; uses mocked tests |
+| Assistant session | Initial implementation | Coordinates in-memory conversation turns through any compatible provider; no persistence or context trimming |
 | Additional providers | Planned | Adds local or hosted adapters through the same interface |
 | Voice | Planned | Handles speech input and spoken output |
 | Interface | Planned | Displays the desktop HUD and settings |
 | Launcher | Planned | Starts the application on Windows |
 
-The safety policy is a decision helper only; it does not execute or enforce system actions by itself.
+The safety policy is a decision helper only; it does not execute or enforce system actions by itself. The assistant session handles text conversation only and does not invoke system actions or tools.
 
 ## 7. Safety and permissions
 
@@ -187,7 +195,7 @@ Voice support is planned but not implemented. When it is added, test text mode f
 ## 9. Development roadmap
 
 1. [x] Set up the Python package and application bootstrap entry point.
-2. [ ] Build the assistant core and connect provider implementations (the provider contract and first OpenAI adapter are in place; end-to-end orchestration remains).
+2. [ ] Build the assistant core and connect provider implementations (the provider contract, OpenAI adapter, and initial in-memory conversation session are implemented; end-to-end application integration remains).
 3. [ ] Create the first version of the PyQt6 desktop HUD with dark red and blue accents.
 4. [ ] Add speech input and spoken responses.
 5. [ ] Add settings, logs, and a Windows launcher.
