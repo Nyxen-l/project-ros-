@@ -4,6 +4,14 @@ Notable project changes are recorded here. Dates use YYYY-MM-DD.
 
 ## 2026-11-30
 
+- Added a configurable conversation-history limit to `AssistantSession`, retaining the latest 20 successful exchanges by default.
+- Added `max_history_turns` configuration; positive integers set the retained-turn limit and `None` opts into unlimited history.
+- History is trimmed only after a valid provider response, keeps complete user/assistant pairs, and continues to send the configured system prompt.
+- Added three focused tests for history trimming, unlimited history, and invalid limits.
+- Ran all 11 focused assistant-session tests in an isolated Python 3.13.5 harness: all passed; `compileall` also passed.
+- Documented that the turn limit is not a token budget and updated the assistant status and roadmap notes.
+
+
 - Added `AssistantSession`, a provider-neutral in-memory conversation orchestrator that works with the existing `AIProvider` contract.
 - Added optional system prompts, follow-up context, immutable history snapshots, and a reset method.
 - Conversation turns are recorded only after a valid `ChatResponse`; provider failures and invalid return values leave existing history unchanged.

@@ -42,7 +42,7 @@ The current `python -m rose` command is a bootstrap smoke check. It confirms tha
 
 ## Project status
 
-**In development.** The repository has an installable Python package, a bootstrap entry point, a conservative action-policy helper, provider-neutral chat message/response types, an `AIProvider` contract, an initial in-memory `AssistantSession`, and an OpenAI Chat Completions adapter with mocked unit tests. The assistant session can coordinate text turns through a compatible provider, but it is not wired into the bootstrap command or a desktop UI. No desktop HUD, voice features, persistent chat storage, or system-action executor is implemented yet.
+**In development.** The repository has an installable Python package, a bootstrap entry point, a conservative action-policy helper, provider-neutral chat message/response types, an `AIProvider` contract, an in-memory `AssistantSession` with a configurable history limit (20 completed turns by default), and an OpenAI Chat Completions adapter with mocked unit tests. The assistant session can coordinate text turns through a compatible provider, but it is not wired into the bootstrap command or a desktop UI. No desktop HUD, voice features, persistent chat storage, or system-action executor is implemented yet.
 
 ## Documentation
 

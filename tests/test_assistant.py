@@ -121,6 +121,71 @@ class AssistantSessionTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             AssistantSession(object())
 
+    def test_history_is_limited_to_newest_complete_turns(self):
+        provider = FakeProvider(
+            [
+                ChatResponse("A1"),
+                ChatResponse("A2"),
+                ChatResponse("A3"),
+            ]
+        )
+        session = AssistantSession(
+            provider,
+            system_prompt="Keep answers concise.",
+            max_history_turns=2,
+        )
+
+        session.send("Q1")
+        session.send("Q2")
+        session.send("Q3")
+
+        self.assertEqual(
+            session.history,
+            (
+                ChatMessage("user", "Q2"),
+                ChatMessage("assistant", "A2"),
+                ChatMessage("user", "Q3"),
+                ChatMessage("assistant", "A3"),
+            ),
+        )
+        self.assertEqual(
+            provider.calls[2],
+            (
+                ChatMessage("system", "Keep answers concise."),
+                ChatMessage("user", "Q1"),
+                ChatMessage("assistant", "A1"),
+                ChatMessage("user", "Q2"),
+                ChatMessage("assistant", "A2"),
+                ChatMessage("user", "Q3"),
+            ),
+        )
+
+    def test_none_disables_history_limit(self):
+        provider = FakeProvider(
+            [
+                ChatResponse("A1"),
+                ChatResponse("A2"),
+                ChatResponse("A3"),
+            ]
+        )
+        session = AssistantSession(provider, max_history_turns=None)
+
+        for question in ("Q1", "Q2", "Q3"):
+            session.send(question)
+
+        self.assertEqual(len(session.history), 6)
+
+    def test_invalid_history_limits_are_rejected(self):
+        for value in (True, False, 1.5, "2"):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    AssistantSession(FakeProvider(), max_history_turns=value)
+
+        for value in (0, -1):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    AssistantSession(FakeProvider(), max_history_turns=value)
+
 
 if __name__ == "__main__":
     unittest.main()

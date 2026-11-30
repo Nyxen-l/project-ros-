@@ -103,6 +103,7 @@ provider = OpenAIChatProvider.from_env()
 assistant = AssistantSession(
     provider,
     system_prompt="You are ROSE, a helpful desktop assistant.",
+    max_history_turns=12,
 )
 reply = assistant.send("Hello, ROSE.")
 print(reply.content)
@@ -110,7 +111,7 @@ print(reply.content)
 
 This example makes a real API request and may incur usage charges. Check the provider's current pricing and account limits before using it. The automated tests mock the network; they do not verify a live API key, account, model availability, or network connection.
 
-The assistant session currently keeps conversation history in memory only. It does not persist chats, trim old context, stream responses, retry requests, execute tools, or connect to the desktop interface. Each follow-up sends the complete successful conversation history, so long sessions can increase request size and usage. The session is not yet connected to the ROSE bootstrap command or a desktop conversation interface.
+The assistant session keeps conversation history in memory only. By default it retains the latest 20 successful exchanges; set `max_history_turns` to another positive integer to change that limit, or to `None` to keep unlimited history. The limit is applied after a successful provider response, so a failed request does not discard existing context. The configured system prompt is sent on every request and is not counted as a conversation turn. This is a turn-count limit, not a token budget: unusually long messages can still exceed a provider's context limit. The session does not persist chats, stream responses, retry requests, execute tools, or connect to the desktop interface. It is not yet connected to the ROSE bootstrap command or a desktop conversation interface.
 
 The `.env.example` file is a template only. When configuring credentials:
 
@@ -141,7 +142,7 @@ When reporting a bug, include the OS, Python version, steps to reproduce, and th
 | Action safety policy | Foundation implemented | Evaluates whether a proposed action is allowed, needs confirmation, or is blocked |
 | Provider contract | Foundation implemented | Defines provider-neutral chat messages, responses, and the adapter interface |
 | OpenAI provider adapter | Initial implementation | Sends Chat Completions requests and normalizes responses; uses mocked tests |
-| Assistant session | Initial implementation | Coordinates in-memory conversation turns through any compatible provider; no persistence or context trimming |
+| Assistant session | Initial implementation | Coordinates in-memory turns through any compatible provider; retains 20 successful turns by default with a configurable limit; no persistence or token-aware trimming |
 | Additional providers | Planned | Adds local or hosted adapters through the same interface |
 | Voice | Planned | Handles speech input and spoken output |
 | Interface | Planned | Displays the desktop HUD and settings |
@@ -195,7 +196,7 @@ Voice support is planned but not implemented. When it is added, test text mode f
 ## 9. Development roadmap
 
 1. [x] Set up the Python package and application bootstrap entry point.
-2. [ ] Build the assistant core and connect provider implementations (the provider contract, OpenAI adapter, and initial in-memory conversation session are implemented; end-to-end application integration remains).
+2. [ ] Build the assistant core and connect provider implementations (the provider contract, OpenAI adapter, and bounded in-memory conversation session are implemented; end-to-end application integration remains).
 3. [ ] Create the first version of the PyQt6 desktop HUD with dark red and blue accents.
 4. [ ] Add speech input and spoken responses.
 5. [ ] Add settings, logs, and a Windows launcher.
