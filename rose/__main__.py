@@ -31,7 +31,7 @@ def run_chat(
         try:
             content = input_fn("You: ").strip()
         except (EOFError, KeyboardInterrupt):
-            output_fn("\\nROSE: Chat closed.")
+            output_fn("\nROSE: Chat closed.")
             return 0
 
         if content.lower() in {"/exit", "/quit"}:
