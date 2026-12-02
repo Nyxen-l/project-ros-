@@ -57,9 +57,17 @@ From the repository folder in PowerShell:
    python -m rose
    ```
 
-   It prints a status message and exits. It does **not** launch a desktop HUD or a finished AI assistant.
+   It prints a status message and exits. It does **not** launch a desktop HUD.
 
-9. Run the test suite:
+9. (Optional) Start the text-only terminal chat after configuring `OPENAI_API_KEY` in this same PowerShell session:
+
+   ```powershell
+   python -m rose --chat
+   ```
+
+   This makes live provider requests and may incur usage charges. Type `/exit` or `/quit` to leave. It does not execute computer actions or launch the desktop HUD.
+
+10. Run the test suite:
 
    ```powershell
    python -m unittest discover -v
@@ -128,7 +136,8 @@ The current runnable command is only a bootstrap check:
 
 - `python -m rose --version` prints the package version.
 - `python -m rose` confirms that the package entry point runs and clearly reports that the HUD is not implemented.
-- `python -m unittest discover -v` runs the standard-library unit tests, including mocked provider and assistant-session tests.
+- `python -m rose --chat` starts an opt-in text-only terminal conversation using `OPENAI_API_KEY`, `OpenAIChatProvider`, and `AssistantSession`. Enter `/exit` or `/quit` to close it. Provider failures are reported without displaying raw exception details. This mode does not execute system actions.
+- `python -m unittest discover -v` runs the standard-library unit tests, including mocked provider, assistant-session, and terminal-entrypoint tests.
 
 The `AssistantSession` can be used from Python code to coordinate text conversations through a configured provider, but there is not yet a chat window, voice pipeline, assistant tool executor, or Windows desktop launcher. Do not treat the bootstrap message or the provider/session foundation alone as a completed application.
 
@@ -143,6 +152,7 @@ When reporting a bug, include the OS, Python version, steps to reproduce, and th
 | Provider contract | Foundation implemented | Defines provider-neutral chat messages, responses, and the adapter interface |
 | OpenAI provider adapter | Initial implementation | Sends Chat Completions requests and normalizes responses; uses mocked tests |
 | Assistant session | Initial implementation | Coordinates in-memory turns through any compatible provider; retains 20 successful turns by default with a configurable limit; no persistence or token-aware trimming |
+| Terminal chat command | Initial implementation | Connects the OpenAI adapter to the assistant session for opt-in text chat; no tools or system-action execution |
 | Additional providers | Planned | Adds local or hosted adapters through the same interface |
 | Voice | Planned | Handles speech input and spoken output |
 | Interface | Planned | Displays the desktop HUD and settings |
@@ -196,7 +206,7 @@ Voice support is planned but not implemented. When it is added, test text mode f
 ## 9. Development roadmap
 
 1. [x] Set up the Python package and application bootstrap entry point.
-2. [ ] Build the assistant core and connect provider implementations (the provider contract, OpenAI adapter, and bounded in-memory conversation session are implemented; end-to-end application integration remains).
+2. [x] Build the assistant core and connect provider implementations (provider contract, OpenAI adapter, bounded in-memory conversation session, and opt-in terminal chat path are implemented; desktop HUD integration remains).
 3. [ ] Create the first version of the PyQt6 desktop HUD with dark red and blue accents.
 4. [ ] Add speech input and spoken responses.
 5. [ ] Add settings, logs, and a Windows launcher.

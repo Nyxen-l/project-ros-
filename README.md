@@ -36,13 +36,15 @@ py -3.11 -m venv .venv
 python -m pip install -e .
 python -m rose --version
 python -m unittest discover -v
+
+For an opt-in text conversation in the terminal, configure `OPENAI_API_KEY` in the same PowerShell session and run `python -m rose --chat`. This sends live API requests and may incur usage charges. Terminal chat does not execute computer actions.
 ```
 
 The current `python -m rose` command is a bootstrap smoke check. It confirms that the package can start, then reports that the desktop HUD is not implemented yet. It does not launch a finished assistant.
 
 ## Project status
 
-**In development.** The repository has an installable Python package, a bootstrap entry point, a conservative action-policy helper, provider-neutral chat message/response types, an `AIProvider` contract, an in-memory `AssistantSession` with a configurable history limit (20 completed turns by default), and an OpenAI Chat Completions adapter with mocked unit tests. The assistant session can coordinate text turns through a compatible provider, but it is not wired into the bootstrap command or a desktop UI. No desktop HUD, voice features, persistent chat storage, or system-action executor is implemented yet.
+**In development.** The repository has an installable Python package, a bootstrap entry point, a conservative action-policy helper, provider-neutral chat message/response types, an `AIProvider` contract, an in-memory `AssistantSession` with a configurable history limit (20 completed turns by default), and an OpenAI Chat Completions adapter with mocked unit tests. The opt-in `python -m rose --chat` command wires the OpenAI adapter into `AssistantSession` for text-only terminal conversations; it is not a desktop UI. No desktop HUD, voice features, persistent chat storage, or system-action executor is implemented yet.
 
 ## Documentation
 

@@ -2,6 +2,17 @@
 
 Notable project changes are recorded here. Dates use YYYY-MM-DD.
 
+
+## 2026-12-02
+
+- Added an opt-in `python -m rose --chat` terminal command that connects `OpenAIChatProvider.from_env()` to `AssistantSession`.
+- Added a concise ROSE system prompt, blank-input handling, `/exit` and `/quit` commands, and graceful EOF/Ctrl+C shutdown.
+- Provider failures are handled with a generic user-facing message so raw exception details and credentials are not displayed; no computer actions are executed.
+- Missing provider configuration exits cleanly with status code 2 and a setup message.
+- Added entrypoint tests for provider wiring, missing configuration, safe error recovery, input handling, EOF, and version output.
+- Ran 48 standard-library unit tests across the entrypoint, assistant, provider, and safety modules in an isolated Python 3.13.5 harness assembled from the fetched project sources: all passed. No live API request was made.
+
+
 ## 2026-11-30
 
 - Added a configurable conversation-history limit to `AssistantSession`, retaining the latest 20 successful exchanges by default.
