@@ -36,9 +36,9 @@ py -3.11 -m venv .venv
 python -m pip install -e .
 python -m rose --version
 python -m unittest discover -v
+```
 
 For an opt-in text conversation in the terminal, configure `OPENAI_API_KEY` in the same PowerShell session and run `python -m rose --chat`. This sends live API requests and may incur usage charges. Terminal chat does not execute computer actions.
-```
 
 The current `python -m rose` command is a bootstrap smoke check. It confirms that the package can start, then reports that the desktop HUD is not implemented yet. It does not launch a finished assistant.
 

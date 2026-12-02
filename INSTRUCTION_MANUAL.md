@@ -119,7 +119,7 @@ print(reply.content)
 
 This example makes a real API request and may incur usage charges. Check the provider's current pricing and account limits before using it. The automated tests mock the network; they do not verify a live API key, account, model availability, or network connection.
 
-The assistant session keeps conversation history in memory only. By default it retains the latest 20 successful exchanges; set `max_history_turns` to another positive integer to change that limit, or to `None` to keep unlimited history. The limit is applied after a successful provider response, so a failed request does not discard existing context. The configured system prompt is sent on every request and is not counted as a conversation turn. This is a turn-count limit, not a token budget: unusually long messages can still exceed a provider's context limit. The session does not persist chats, stream responses, retry requests, execute tools, or connect to the desktop interface. It is not yet connected to the ROSE bootstrap command or a desktop conversation interface.
+The assistant session keeps conversation history in memory only. By default it retains the latest 20 successful exchanges; set `max_history_turns` to another positive integer to change that limit, or to `None` to keep unlimited history. The limit is applied after a successful provider response, so a failed request does not discard existing context. The configured system prompt is sent on every request and is not counted as a conversation turn. This is a turn-count limit, not a token budget: unusually long messages can still exceed a provider's context limit. The session does not persist chats, stream responses, retry requests, or execute tools. It is available through the opt-in `python -m rose --chat` terminal command, but it is not yet connected to a desktop conversation interface.
 
 The `.env.example` file is a template only. When configuring credentials:
 
@@ -132,7 +132,7 @@ The `.env.example` file is a template only. When configuring credentials:
 
 ## 5. Running and testing
 
-The current runnable command is only a bootstrap check:
+The current runnable commands include a bootstrap check and an opt-in terminal chat:
 
 - `python -m rose --version` prints the package version.
 - `python -m rose` confirms that the package entry point runs and clearly reports that the HUD is not implemented.
