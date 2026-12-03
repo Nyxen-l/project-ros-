@@ -58,11 +58,39 @@ class OpenAIChatProviderTests(unittest.TestCase):
         )
         self.assertEqual(provider.model, "configured-model")
 
-    def test_from_env_uses_default_model(self):
+    def test_from_env_uses_default_model_and_timeout(self):
         provider = OpenAIChatProvider.from_env(
             environ={"OPENAI_API_KEY": "environment-secret"}
         )
         self.assertEqual(provider.model, "gpt-4o-mini")
+        self.assertEqual(provider.timeout, 30.0)
+
+    def test_from_env_reads_custom_timeout(self):
+        provider = OpenAIChatProvider.from_env(
+            environ={
+                "OPENAI_API_KEY": "environment-secret",
+                "OPENAI_TIMEOUT_SECONDS": "12.5",
+            }
+        )
+        self.assertEqual(provider.timeout, 12.5)
+
+    def test_from_env_rejects_invalid_timeout(self):
+        with self.assertRaisesRegex(ProviderError, "configuration is invalid"):
+            OpenAIChatProvider.from_env(
+                environ={
+                    "OPENAI_API_KEY": "environment-secret",
+                    "OPENAI_TIMEOUT_SECONDS": "not-a-number",
+                }
+            )
+
+    def test_from_env_rejects_non_positive_timeout(self):
+        with self.assertRaisesRegex(ProviderError, "configuration is invalid"):
+            OpenAIChatProvider.from_env(
+                environ={
+                    "OPENAI_API_KEY": "environment-secret",
+                    "OPENAI_TIMEOUT_SECONDS": "0",
+                }
+            )
 
     def test_from_env_requires_api_key(self):
         with self.assertRaisesRegex(ProviderError, "OPENAI_API_KEY"):
