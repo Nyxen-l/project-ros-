@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03
+
+- Added `OPENAI_TIMEOUT_SECONDS` environment configuration for the OpenAI adapter; it defaults to 30 seconds and rejects invalid or non-positive values with a sanitized configuration error.
+- Added mocked tests for the default timeout, custom timeout, and invalid timeout settings.
+
+
 Notable project changes are recorded here. Dates use YYYY-MM-DD.
 
 
