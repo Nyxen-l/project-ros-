@@ -53,11 +53,15 @@ class OpenAIChatProvider:
         values = os.environ if environ is None else environ
         api_key = values.get("OPENAI_API_KEY", "")
         model = values.get("OPENAI_MODEL", "gpt-4o-mini")
+        raw_timeout = values.get("OPENAI_TIMEOUT_SECONDS", "30")
         if not isinstance(api_key, str) or not api_key.strip():
             raise ProviderError("OPENAI_API_KEY is not configured.")
+        if not isinstance(raw_timeout, str):
+            raise ProviderError("OpenAI provider configuration is invalid.")
 
         try:
-            return cls(api_key, model=model)
+            timeout = float(raw_timeout)
+            return cls(api_key, model=model, timeout=timeout)
         except (TypeError, ValueError):
             raise ProviderError("OpenAI provider configuration is invalid.") from None
 
