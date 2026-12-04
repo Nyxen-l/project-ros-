@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04
+
+- Hardened OpenAI timeout validation to reject non-finite values (`nan`, `inf`, and `-inf`) in both direct construction and environment configuration, before any network request.
+- Added regression tests for non-finite timeout values.
+
+
 ## 2026-12-03
 
 - Added `OPENAI_TIMEOUT_SECONDS` environment configuration for the OpenAI adapter; it defaults to 30 seconds and rejects invalid or non-positive values with a sanitized configuration error.
