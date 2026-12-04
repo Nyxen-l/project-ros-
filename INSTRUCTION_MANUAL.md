@@ -2,6 +2,14 @@
 
 This is the setup and development guide for my Project ROSE desktop assistant. ROSE is still under development, so this manual distinguishes working foundation pieces from planned features.
 
+# Project ROSE — Instruction Manual
+
+This is the setup and development guide for my Project ROSE desktop assistant. ROSE is still under development, so this manual distinguishes working foundation pieces from planned features.
+
+## OpenAI request timeout
+
+The OpenAI adapter accepts a finite, positive request timeout in seconds. It defaults to 30 seconds and can be changed with `OPENAI_TIMEOUT_SECONDS`. Values such as `nan`, `inf`, zero, and negative numbers are rejected as invalid configuration before a network request is attempted.
+
 ## 1. About ROSE
 
 Project ROSE is my personal Windows desktop AI assistant project. My goal is to bring AI conversation, voice interaction, and a desktop HUD together in one application.
