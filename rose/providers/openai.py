@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 import json
+import math
 import os
 from http.client import HTTPException
 from urllib.error import HTTPError, URLError
@@ -31,9 +32,9 @@ class OpenAIChatProvider:
         if not isinstance(model, str) or not model.strip():
             raise ValueError("The OpenAI model name must not be empty.")
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
-            raise TypeError("The request timeout must be a positive number.")
-        if timeout <= 0:
-            raise ValueError("The request timeout must be a positive number.")
+            raise TypeError("The request timeout must be a positive finite number.")
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("The request timeout must be a positive finite number.")
 
         self._api_key = api_key.strip()
         self.model = model.strip()
@@ -62,7 +63,7 @@ class OpenAIChatProvider:
         try:
             timeout = float(raw_timeout)
             return cls(api_key, model=model, timeout=timeout)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             raise ProviderError("OpenAI provider configuration is invalid.") from None
 
     def complete(self, messages: Sequence[ChatMessage]) -> ChatResponse:
