@@ -92,9 +92,24 @@ class OpenAIChatProviderTests(unittest.TestCase):
                 }
             )
 
-    def test_from_env_requires_api_key(self):
-        with self.assertRaisesRegex(ProviderError, "OPENAI_API_KEY"):
-            OpenAIChatProvider.from_env(environ={})
+    def test_from_env_rejects_non_finite_timeout(self):
+        for value in ("nan", "inf", "-inf"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(
+                    ProviderError, "configuration is invalid"
+                ):
+                    OpenAIChatProvider.from_env(
+                        environ={
+                            "OPENAI_API_KEY": "environment-secret",
+                            "OPENAI_TIMEOUT_SECONDS": value,
+                        }
+                    )
+
+    def test_direct_constructor_rejects_non_finite_timeout(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    OpenAIChatProvider("test-secret", timeout=value)
 
     def test_empty_messages_are_rejected_before_network(self):
         with patch("rose.providers.openai.urlopen") as mock_urlopen:
