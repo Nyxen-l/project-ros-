@@ -1,4 +1,4 @@
-# Changelog
+# Changelog\n\n## 2026-12-05\n\n- Added a launcher choice between an OpenAI API brain and local Ollama AI.\n- Added a loopback-only Ollama chat provider and shared provider selection for the launcher, desktop HUD, and terminal chat.\n- Added persistent non-secret provider/model settings and tests for local-mode privacy and provider selection.\n
 
 ## 2026-12-05
 
