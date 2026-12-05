@@ -95,8 +95,20 @@ class LauncherSettingsTests(unittest.TestCase):
     def test_launcher_preferences_round_trip_without_credentials(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "launcher_settings.toml"
-            save_launcher_settings("gpt-4o", path)
-            self.assertEqual(load_launcher_settings(path), {"model": "gpt-4o"})
+            save_launcher_settings(
+                "gpt-4o", path, brain_provider="local",
+                local_model="llama3.2:3b",
+                local_base_url="http://127.0.0.1:11434",
+            )
+            self.assertEqual(
+                load_launcher_settings(path),
+                {
+                    "brain_provider": "local",
+                    "model": "gpt-4o",
+                    "local_model": "llama3.2:3b",
+                    "local_base_url": "http://127.0.0.1:11434",
+                },
+            )
             self.assertNotIn("API_KEY", path.read_text(encoding="utf-8"))
 
     def test_invalid_model_is_rejected(self):
