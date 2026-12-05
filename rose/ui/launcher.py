@@ -47,7 +47,7 @@ def launch_launcher() -> int:
         from PyQt6.QtWidgets import (
             QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
             QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox,
-            QPushButton, QTabWidget, QVBoxLayout, QWidget,
+            QPushButton, QTabWidget, QVBoxLayout, QWidget, QListWidget, QListWidgetItem,
         )
     except ImportError as error:
         raise RuntimeError(
@@ -56,6 +56,7 @@ def launch_launcher() -> int:
         ) from error
 
     from rose.character.config import load_character_config
+    from rose.connectors.config import load_connector_configs, save_connector_configs, validate_connector
 
     class LauncherWindow(QMainWindow):
         def __init__(self):
@@ -67,6 +68,7 @@ def launch_launcher() -> int:
             self.process: subprocess.Popen | None = None
             self.character_config = load_character_config(self.root_dir / "character_config.toml")
             self.launcher_config = load_launcher_settings()
+            self.connector_items = load_connector_configs(self.root_dir / "connectors.json")
 
             root = QWidget()
             root.setObjectName("root")
@@ -142,8 +144,50 @@ def launch_launcher() -> int:
             character_form.addRow("Voice sync", self.voice_sync)
             character_form.addRow("Animation intensity", self.intensity)
 
+            connectors = QWidget()
+            connectors_layout = QVBoxLayout(connectors)
+            connectors_layout.setContentsMargins(18, 18, 18, 18)
+            connector_note = QLabel(
+                "Configure MCP servers here. ROSE will not start a server or run its tools just because it is listed."
+            )
+            connector_note.setWordWrap(True)
+            connector_note.setObjectName("muted")
+            self.connector_list = QListWidget()
+            self.connector_list.setMinimumHeight(120)
+            self.connector_list.itemChanged.connect(self.connector_item_changed)
+            connectors_layout.addWidget(connector_note)
+            connectors_layout.addWidget(self.connector_list, 1)
+
+            connector_form = QFormLayout()
+            self.connector_name = QLineEdit()
+            self.connector_name.setPlaceholderText("e.g. Local Filesystem")
+            self.connector_transport = QComboBox()
+            self.connector_transport.addItems(["stdio", "http"])
+            self.connector_command = QLineEdit()
+            self.connector_command.setPlaceholderText("e.g. npx")
+            self.connector_args = QLineEdit()
+            self.connector_args.setPlaceholderText("Space-separated arguments")
+            self.connector_url = QLineEdit()
+            self.connector_url.setPlaceholderText("https://server.example/mcp")
+            connector_form.addRow("Connector name", self.connector_name)
+            connector_form.addRow("Transport", self.connector_transport)
+            connector_form.addRow("Local executable", self.connector_command)
+            connector_form.addRow("Local arguments", self.connector_args)
+            connector_form.addRow("Remote HTTPS URL", self.connector_url)
+            connectors_layout.addLayout(connector_form)
+            connector_actions = QHBoxLayout()
+            add_connector_button = QPushButton("Add connector")
+            add_connector_button.clicked.connect(self.add_connector)
+            remove_connector_button = QPushButton("Remove selected")
+            remove_connector_button.clicked.connect(self.remove_connector)
+            connector_actions.addWidget(add_connector_button)
+            connector_actions.addWidget(remove_connector_button)
+            connectors_layout.addLayout(connector_actions)
+            self.refresh_connector_list()
+
             self.tabs.addTab(general, "General & AI")
             self.tabs.addTab(character, "Character")
+            self.tabs.addTab(connectors, "Connectors")
             layout.addWidget(self.tabs, 1)
 
             actions = QHBoxLayout()
@@ -183,10 +227,69 @@ def launch_launcher() -> int:
                 QPushButton#launch { background:#a92d50; border:0; color:white; font-weight:800; padding:11px 18px; }
                 QPushButton#launch:hover { background:#c23d63; }
                 QLabel#status { color:#67c9d9; font-size:10px; letter-spacing:1px; }
+                QListWidget { background:#0b1120; color:#dce5f2; border:1px solid #34415b; border-radius:8px; padding:6px; }
             """)
             self.poller = QTimer(self)
             self.poller.timeout.connect(self.refresh_process_status)
             self.poller.start(1000)
+
+        def refresh_connector_list(self):
+            self.connector_list.blockSignals(True)
+            self.connector_list.clear()
+            for connector in self.connector_items:
+                transport = connector["transport"].upper()
+                target = connector.get("command", "") if connector["transport"] == "stdio" else connector.get("url", "")
+                item = QListWidgetItem(f'{connector["name"]}  •  {transport}  •  {target}')
+                item.setFlags(item.flags() | item.ItemFlag.ItemIsUserCheckable)
+                item.setCheckState(
+                    item.CheckState.Checked if connector.get("enabled", True)
+                    else item.CheckState.Unchecked
+                )
+                item.setData(256, connector["name"])
+                self.connector_list.addItem(item)
+            self.connector_list.blockSignals(False)
+
+        def connector_item_changed(self, item):
+            name = item.data(256)
+            for connector in self.connector_items:
+                if connector["name"] == name:
+                    connector["enabled"] = item.checkState() == item.CheckState.Checked
+                    break
+
+        def add_connector(self):
+            try:
+                if self.connector_transport.currentText() == "stdio":
+                    connector = validate_connector({
+                        "name": self.connector_name.text(),
+                        "transport": "stdio",
+                        "command": self.connector_command.text(),
+                        "args": self.connector_args.text().split(),
+                        "enabled": True,
+                    })
+                else:
+                    connector = validate_connector({
+                        "name": self.connector_name.text(),
+                        "transport": "http",
+                        "url": self.connector_url.text(),
+                        "enabled": True,
+                    })
+                if any(x["name"].casefold() == connector["name"].casefold()
+                       for x in self.connector_items):
+                    raise ValueError("A connector with that name already exists.")
+            except ValueError as error:
+                QMessageBox.warning(self, "Invalid connector", str(error))
+                return
+            self.connector_items.append(connector)
+            self.refresh_connector_list()
+            self.status.setText("CONNECTOR ADDED — SAVE SETTINGS")
+
+        def remove_connector(self):
+            row = self.connector_list.currentRow()
+            if row < 0:
+                return
+            self.connector_items.pop(row)
+            self.refresh_connector_list()
+            self.status.setText("CONNECTOR REMOVED — SAVE SETTINGS")
 
         def save_settings(self) -> bool:
             try:
@@ -200,6 +303,7 @@ def launch_launcher() -> int:
                     f"animation_intensity = {self.intensity.value():.2f}\n"
                 )
                 (self.root_dir / "character_config.toml").write_text(config, encoding="utf-8")
+                save_connector_configs(self.connector_items, self.root_dir / "connectors.json")
             except (OSError, ValueError) as error:
                 QMessageBox.critical(self, "Could not save settings", str(error))
                 return False
