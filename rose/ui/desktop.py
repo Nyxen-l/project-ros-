@@ -1,6 +1,7 @@
 """PyQt6 desktop HUD connecting chat requests to ROSE's character."""
 from __future__ import annotations
 import html
+import os
 from collections.abc import Sequence
 
 from rose.core.assistant import AssistantSession
@@ -21,14 +22,16 @@ class _UnavailableProvider:
     def complete(self, messages):
         raise ProviderError("OPENAI_API_KEY is not configured.")
 
-def launch_desktop(argv: Sequence[str] | None = None) -> int:
+def launch_desktop(
+    argv: Sequence[str] | None = None, *, api_key: str | None = None
+) -> int:
     """Launch the optional PyQt6 chat-and-character HUD."""
     if not QT_AVAILABLE:
         raise RuntimeError(
             'The ROSE desktop HUD needs PyQt6. Install it with '
             'python -m pip install -e ".[desktop]".'
         )
-    from PyQt6.QtCore import QThread, QTimer, Qt, pyqtSignal
+    from PyQt6.QtCore import QObject, QThread, QTimer, Qt, pyqtSignal
     from PyQt6.QtGui import QFont
     from PyQt6.QtWidgets import (
         QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
@@ -49,6 +52,10 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             except Exception:
                 self.failed.emit("Something went wrong while processing that request.")
 
+    class CharacterEventBridge(QObject):
+        """Deliver backend events to the character on the Qt UI thread."""
+        event_received = pyqtSignal(object)
+
     class RoseWindow(QMainWindow):
         def __init__(self):
             super().__init__()
@@ -56,12 +63,26 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.resize(1120, 760)
             self.setMinimumSize(900, 620)
             self.bus = EventBus()
-            self.character = CharacterController(self.bus)
+            self.event_bridge = CharacterEventBridge(self)
+            self.character = CharacterController(
+                self.bus,
+                event_dispatcher=self.event_bridge.event_received.emit,
+            )
+            self.event_bridge.event_received.connect(
+                self.character.handle_event,
+                Qt.ConnectionType.QueuedConnection,
+            )
             self.config = load_character_config()
             self.worker = None
             self.farewell_started = False
             try:
-                provider = OpenAIChatProvider.from_env()
+                provider = (
+                    OpenAIChatProvider(
+                        api_key, model=os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
+                    )
+                    if api_key is not None
+                    else OpenAIChatProvider.from_env()
+                )
                 self.provider_ready = True
             except ProviderError:
                 provider = _UnavailableProvider()

@@ -1,5 +1,6 @@
 """Bootstrap and terminal chat command for Project ROSE."""
 import argparse
+import os
 import sys
 from collections.abc import Callable, Sequence
 
@@ -69,7 +70,10 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
     if args.desktop:
         try:
             from rose.ui.desktop import launch_desktop
-            return launch_desktop()
+            api_key = None
+            if os.environ.pop("ROSE_API_KEY_STDIN", None) == "1":
+                api_key = sys.stdin.readline().rstrip("\\r\\n") or None
+            return launch_desktop(api_key=api_key)
         except (ImportError, RuntimeError) as error:
             report_error = error_fn or (lambda message: print(message, file=sys.stderr))
             report_error(f"ROSE desktop could not start: {error}")
