@@ -103,7 +103,7 @@ The first concrete adapter is `OpenAIChatProvider` in `rose/providers/openai.py`
 - It sends chat messages to OpenAI's Chat Completions endpoint using Python's standard library.
 - `OpenAIChatProvider.from_env()` reads `OPENAI_API_KEY` from the process environment.
 - `OPENAI_MODEL` selects the model and defaults to `gpt-4o-mini`.
-- `OPENAI_TIMEOUT_SECONDS` sets the request timeout in seconds and defaults to `30`; it must be a positive number.
+- `OPENAI_TIMEOUT_SECONDS` sets the request timeout in seconds and defaults to `30`; it must be a positive, finite number representable as a Python float; excessively large values are rejected.
 - It returns the common `ChatResponse` type and raises sanitized `ProviderError` messages for HTTP, network, and malformed-response failures.
 - It does not print the API key or include it in its error messages.
 - It does not automatically load a local `.env` file. The `.env.example` file is a template only.
