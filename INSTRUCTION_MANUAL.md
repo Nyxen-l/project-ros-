@@ -54,7 +54,7 @@ The connector layer supports:
 
 The Python API is available from `rose.connectors`. Use `MCPServerConfig` to describe an MCP server, enter its connection context with `connect_mcp_stdio` or `connect_mcp_http`, then attach the yielded MCP session to a `ConnectorManager`. For direct REST APIs, configure fixed `DirectAPIEndpoint` entries and wrap a `DirectAPIConnector` with the same manager. The optional `connectors` extra installs HTTPX. Keep server commands, URLs, credentials, and headers under the user's control. Never put access tokens in source control.
 
-This release provides the MCP runtime, a configured direct REST adapter, and the permission layer. It does **not yet** add a connector-management screen to the HUD, automatic OAuth flows, prebuilt Gmail/Discord/GitHub service adapters, or automatic tool calling by the AI model. Those integrations should be added incrementally on top of this boundary.
+The launcher includes a **Connectors** tab to add/remove local stdio and remote HTTPS MCP server definitions and enable/disable them. Definitions are saved in `connectors.json`; only command/arguments or URL and enabled state are stored. Credentials are not collected or persisted by this screen. Adding a server does not start it. The MCP runtime, configured direct REST adapter, and permission layer are available through `rose.connectors`, but this release does not yet automatically connect configured servers to the AI conversation or expose tool approval/execution inside the HUD. Prebuilt Gmail/Discord/GitHub adapters and OAuth setup are also not included.
 
 ## 5. Tests
 
