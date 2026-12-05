@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- Changed launcher-entered OpenAI API keys to travel through a one-launch stdin pipe instead of the child process environment; the launcher never writes the key to settings files.
+- Added entrypoint and launcher-process tests for the one-time credential handoff.
+
+## 2026-12-05
+
 - Fixed custom character event dispatch to preserve valid falsey callable dispatchers, with regression coverage for queue-like callable objects.
 - Fixed a launcher control-flow bug where successful settings saves returned no success value, preventing the Launch ROSE action from continuing.
 - Routed desktop character events through a queued Qt signal so assistant-worker events update character state on the UI thread rather than mutating UI-owned animation state directly.
