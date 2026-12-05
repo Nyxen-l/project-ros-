@@ -1,7 +1,6 @@
 """PyQt6 desktop HUD connecting chat requests to ROSE's character."""
 from __future__ import annotations
 import html
-import sys
 from collections.abc import Sequence
 
 from rose.core.assistant import AssistantSession
@@ -123,6 +122,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             character_title.setObjectName("sectionTitle")
             character_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self.character_view = RoseCharacterWidget(self.character, self.config)
+            self.character_view.setVisible(self.config.enabled)
             self.character_status = QLabel("INITIALIZING")
             self.character_status.setObjectName("characterStatus")
             self.character_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -202,7 +202,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.character.close()
             event.accept()
 
-    app = QApplication.instance() or QApplication(list(argv) if argv is not None else sys.argv)
+    app = QApplication.instance() or QApplication([] if argv is None else list(argv))
     app.setApplicationName("Project ROSE")
     app.setFont(QFont("Segoe UI", 10))
     window = RoseWindow()
