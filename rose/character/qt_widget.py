@@ -34,8 +34,9 @@ else:
             self._timer.start({"low": 50, "medium": 33, "high": 16}[self.config.quality])
 
         def mouseMoveEvent(self, event):
-            self.gaze_x = max(-1, min(1, (event.position().x() / max(1, self.width()) - .5) * 1.4))
-            self.gaze_y = max(-1, min(1, (event.position().y() / max(1, self.height()) - .5) * .8))
+            intensity = self.config.animation_intensity
+            self.gaze_x = max(-1, min(1, (event.position().x() / max(1, self.width()) - .5) * 1.4)) * intensity
+            self.gaze_y = max(-1, min(1, (event.position().y() / max(1, self.height()) - .5) * .8)) * intensity
             self.update()
 
         def leaveEvent(self, event):
