@@ -35,7 +35,7 @@ class EntrypointTests(unittest.TestCase):
     def test_default_command_keeps_bootstrap_status(self):
         output = []
         self.assertEqual(main([], output_fn=output.append), 0)
-        self.assertIn("desktop HUD is not implemented yet", output[0])
+        self.assertIn("Run with --desktop", output[0])
 
     def test_version_flag_prints_package_version(self):
         output = io.StringIO()
