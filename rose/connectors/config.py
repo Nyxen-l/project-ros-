@@ -4,11 +4,40 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 
 def default_config_path() -> Path:
     from rose.ui.launcher import project_root
     return project_root() / "connectors.json"
+
+
+def _validate_remote_url(url: Any) -> str:
+    """Accept only credential-free HTTPS MCP URLs safe to persist in plain text."""
+    if not isinstance(url, str):
+        raise ValueError("Remote MCP connectors require an HTTPS URL.")
+    url = url.strip()
+    if not url or any(ord(char) < 32 or ord(char) == 127 for char in url):
+        raise ValueError("Remote MCP URL must be a valid HTTPS URL.")
+    try:
+        parsed = urlsplit(url)
+        # Accessing .port also validates malformed/out-of-range port values.
+        _ = parsed.port
+    except ValueError as exc:
+        raise ValueError("Remote MCP URL must be a valid HTTPS URL.") from exc
+    if (
+        parsed.scheme.lower() != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ValueError(
+            "Remote MCP URL must use HTTPS and must not contain credentials, "
+            "query parameters, or fragments. Configure authentication separately."
+        )
+    return url
 
 
 def validate_connector(item: dict[str, Any]) -> dict[str, Any]:
@@ -32,10 +61,8 @@ def validate_connector(item: dict[str, Any]) -> dict[str, Any]:
         return {"name": name.strip(), "transport": "stdio", "command": command.strip(),
                 "args": args, "enabled": enabled}
     if transport == "http":
-        url = item.get("url")
-        if not isinstance(url, str) or not url.startswith("https://") or not url[8:]:
-            raise ValueError("Remote MCP connectors require an HTTPS URL.")
-        return {"name": name.strip(), "transport": "http", "url": url.strip(),
+        url = _validate_remote_url(item.get("url"))
+        return {"name": name.strip(), "transport": "http", "url": url,
                 "enabled": enabled}
     raise ValueError("Connector transport must be stdio or http.")
 
