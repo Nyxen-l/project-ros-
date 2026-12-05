@@ -73,3 +73,13 @@ Microphone capture, speech recognition, TTS playback, persistent chat storage, a
 ## 7. Safety
 
 Keep API keys private. Do not commit credentials, webhook URLs, or personal information. ROSE does not execute computer actions in the current release.
+
+
+## Choosing ROSE's AI brain
+
+Open the launcher and select one of the two choices under **General & AI**:
+
+- **API Brain — OpenAI:** enter an OpenAI API key in the masked field for one launch, or provide `OPENAI_API_KEY` in the environment. The model is configurable separately.
+- **Local AI — Ollama:** install Ollama, download a model such as `qwen2.5:3b` with `ollama pull qwen2.5:3b`, and make sure Ollama is running. Set the local model and local server URL in the launcher. The default is `qwen2.5:3b` at `http://127.0.0.1:11434`.
+
+The selected provider is saved as a non-secret preference. API keys are never written to the settings file. Local AI requests are sent only to localhost/loopback addresses; a remote host is rejected. Local models use your computer's CPU/GPU and memory, so speed and model quality depend on your hardware. If the chosen local model is not installed or Ollama is not running, ROSE will show a connection error rather than silently switching to the online API.
