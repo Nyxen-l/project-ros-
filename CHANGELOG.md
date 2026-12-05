@@ -1,4 +1,12 @@
-# Changelog\n\n## 2026-12-05\n\n- Added a launcher choice between an OpenAI API brain and local Ollama AI.\n- Added a loopback-only Ollama chat provider and shared provider selection for the launcher, desktop HUD, and terminal chat.\n- Added persistent non-secret provider/model settings and tests for local-mode privacy and provider selection.\n
+# Changelog
+
+## 2026-12-05
+
+- Added a step-by-step Windows guide for installing Ollama, downloading and testing a local model, connecting it to ROSE, and troubleshooting common setup issues.
+- Added a launcher choice between an OpenAI API brain and local Ollama AI.
+- Added a loopback-only Ollama chat provider and shared provider selection for the launcher, desktop HUD, and terminal chat.
+- Added persistent non-secret provider/model settings and tests for local-mode privacy and provider selection.
+
 
 ## 2026-12-05
 
