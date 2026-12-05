@@ -61,7 +61,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.worker = None
             self.farewell_started = False
             try:
-                provider = OpenAIChatProvider.from_env()
+                provider = create_provider_from_env()
                 self.provider_ready = True
             except ProviderError:
                 provider = _UnavailableProvider()
