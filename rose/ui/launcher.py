@@ -1,0 +1,245 @@
+"""PyQt6 launcher and settings panel for Project ROSE."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tomllib
+
+
+def project_root() -> Path:
+    return Path(__file__).resolve().parents[2]
+
+
+def load_launcher_settings(path: str | Path | None = None) -> dict[str, str]:
+    """Load non-secret launcher preferences."""
+    settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
+    if not settings_path.exists():
+        return {"model": "gpt-4o-mini"}
+    data = tomllib.loads(settings_path.read_text(encoding="utf-8"))
+    model = data.get("ai", {}).get("model", "gpt-4o-mini")
+    if not isinstance(model, str) or not model.strip():
+        return {"model": "gpt-4o-mini"}
+    return {"model": model.strip()}
+
+
+def save_launcher_settings(model: str, path: str | Path | None = None) -> None:
+    """Persist harmless preferences; API keys are deliberately never written."""
+    clean_model = model.strip()
+    if not clean_model or any(char in clean_model for char in "\r\n"):
+        raise ValueError("Enter a valid model name.")
+    settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
+    escaped_model = clean_model.replace("\\", "\\\\").replace('"', '\\"')
+    settings_path.write_text(
+        "# ROSE launcher preferences. Never put API keys in this file.\n"
+        "[ai]\n"
+        f'model = "{escaped_model}"\n',
+        encoding="utf-8",
+    )
+
+
+def launch_launcher() -> int:
+    """Show the ROSE launcher. PyQt6 remains an optional dependency."""
+    try:
+        from PyQt6.QtCore import QTimer, QUrl
+        from PyQt6.QtGui import QFont, QDesktopServices
+        from PyQt6.QtWidgets import (
+            QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
+            QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox,
+            QPushButton, QTabWidget, QVBoxLayout, QWidget,
+        )
+    except ImportError as error:
+        raise RuntimeError(
+            'The ROSE launcher needs PyQt6. Install it with '
+            'python -m pip install -e ".[desktop]".'
+        ) from error
+
+    from rose.character.config import load_character_config
+
+    class LauncherWindow(QMainWindow):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle("ROSE — Launcher")
+            self.setMinimumSize(650, 560)
+            self.resize(760, 620)
+            self.root_dir = project_root()
+            self.process: subprocess.Popen | None = None
+            self.character_config = load_character_config(self.root_dir / "character_config.toml")
+            self.launcher_config = load_launcher_settings()
+
+            root = QWidget()
+            root.setObjectName("root")
+            layout = QVBoxLayout(root)
+            layout.setContentsMargins(28, 24, 28, 24)
+            layout.setSpacing(18)
+
+            header = QHBoxLayout()
+            brand = QLabel("ROSE")
+            brand.setObjectName("brand")
+            tagline = QLabel("PERSONAL AI  /  CONTROL CENTER")
+            tagline.setObjectName("muted")
+            header.addWidget(brand)
+            header.addWidget(tagline)
+            header.addStretch(1)
+            layout.addLayout(header)
+
+            hero = QFrame()
+            hero.setObjectName("hero")
+            hero_layout = QVBoxLayout(hero)
+            hero_title = QLabel("Your assistant is ready.")
+            hero_title.setObjectName("heroTitle")
+            hero_copy = QLabel("Launch the desktop HUD or customize how ROSE looks and starts.")
+            hero_copy.setObjectName("muted")
+            hero_layout.addWidget(hero_title)
+            hero_layout.addWidget(hero_copy)
+            layout.addWidget(hero)
+
+            self.tabs = QTabWidget()
+            self.tabs.setObjectName("tabs")
+            general = QWidget()
+            general_form = QFormLayout(general)
+            general_form.setContentsMargins(18, 18, 18, 18)
+            self.model = QLineEdit(self.launcher_config["model"])
+            self.model.setPlaceholderText("gpt-4o-mini")
+            self.api_key = QLineEdit()
+            self.api_key.setEchoMode(QLineEdit.EchoMode.Password)
+            self.api_key.setPlaceholderText("Paste key for this launch only")
+            self.api_status = QLabel(
+                "API key detected in environment" if os.environ.get("OPENAI_API_KEY")
+                else "No API key detected — chat will need one"
+            )
+            self.api_status.setObjectName("muted")
+            general_form.addRow("OpenAI model", self.model)
+            general_form.addRow("API key (not saved)", self.api_key)
+            general_form.addRow("Credential status", self.api_status)
+
+            character = QWidget()
+            character_form = QFormLayout(character)
+            character_form.setContentsMargins(18, 18, 18, 18)
+            self.character_enabled = QCheckBox("Show animated ROSE character")
+            self.character_enabled.setChecked(self.character_config.enabled)
+            self.quality = QComboBox()
+            self.quality.addItems(["low", "medium", "high"])
+            self.quality.setCurrentText(self.character_config.quality)
+            self.size = QDoubleSpinBox()
+            self.size.setRange(0.25, 3.0)
+            self.size.setSingleStep(0.05)
+            self.size.setValue(self.character_config.size)
+            self.position = QComboBox()
+            self.position.addItems(["bottom-right", "bottom-left", "top-right", "top-left"])
+            self.position.setCurrentText(self.character_config.position)
+            self.voice_sync = QCheckBox("Enable mouth sync when real TTS audio is connected")
+            self.voice_sync.setChecked(self.character_config.voice_sync)
+            self.intensity = QDoubleSpinBox()
+            self.intensity.setRange(0.0, 2.0)
+            self.intensity.setSingleStep(0.1)
+            self.intensity.setValue(self.character_config.animation_intensity)
+            character_form.addRow(self.character_enabled)
+            character_form.addRow("Animation quality", self.quality)
+            character_form.addRow("Character scale", self.size)
+            character_form.addRow("HUD position", self.position)
+            character_form.addRow("Voice sync", self.voice_sync)
+            character_form.addRow("Animation intensity", self.intensity)
+
+            self.tabs.addTab(general, "General & AI")
+            self.tabs.addTab(character, "Character")
+            layout.addWidget(self.tabs, 1)
+
+            actions = QHBoxLayout()
+            self.status = QLabel("CONFIGURATION READY")
+            self.status.setObjectName("status")
+            actions.addWidget(self.status, 1)
+            folder_button = QPushButton("Open config folder")
+            folder_button.clicked.connect(
+                lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.root_dir)))
+            )
+            save_button = QPushButton("Save settings")
+            save_button.setObjectName("secondary")
+            save_button.clicked.connect(self.save_settings)
+            launch_button = QPushButton("LAUNCH ROSE  →")
+            launch_button.setObjectName("launch")
+            launch_button.clicked.connect(self.launch_rose)
+            actions.addWidget(folder_button)
+            actions.addWidget(save_button)
+            actions.addWidget(launch_button)
+            layout.addLayout(actions)
+
+            self.setCentralWidget(root)
+            self.setStyleSheet("""
+                QWidget#root { background:#090c17; color:#e7edf7; font-family:'Segoe UI'; }
+                QLabel#brand { color:#f05b78; font-size:32px; font-weight:900; letter-spacing:5px; }
+                QLabel#muted { color:#8795ad; font-size:11px; }
+                QFrame#hero { background:#111a2b; border:1px solid #293852; border-left:3px solid #bd345b; border-radius:13px; padding:12px; }
+                QLabel#heroTitle { color:#f4f6fb; font-size:21px; font-weight:700; }
+                QTabWidget::pane { border:1px solid #293852; border-radius:10px; background:#101626; }
+                QTabBar::tab { background:#111a2b; color:#9baac0; padding:11px 18px; margin-right:4px; }
+                QTabBar::tab:selected { color:#fff; background:#273047; border-bottom:2px solid #c43b62; }
+                QLineEdit, QComboBox, QDoubleSpinBox { background:#0b1120; color:#edf2fa; border:1px solid #34415b; border-radius:7px; padding:8px; min-height:20px; }
+                QCheckBox { spacing:9px; color:#dce5f2; }
+                QPushButton { background:#202b40; color:#e7edf7; border:1px solid #35445e; border-radius:8px; padding:10px 13px; }
+                QPushButton:hover { background:#2b3b55; }
+                QPushButton#secondary { border-color:#28758a; }
+                QPushButton#launch { background:#a92d50; border:0; color:white; font-weight:800; padding:11px 18px; }
+                QPushButton#launch:hover { background:#c23d63; }
+                QLabel#status { color:#67c9d9; font-size:10px; letter-spacing:1px; }
+            """)
+            self.poller = QTimer(self)
+            self.poller.timeout.connect(self.refresh_process_status)
+            self.poller.start(1000)
+
+        def save_settings(self):
+            try:
+                save_launcher_settings(self.model.text())
+                config = (
+                    f"enabled = {str(self.character_enabled.isChecked()).lower()}\n"
+                    f'quality = "{self.quality.currentText()}"\n'
+                    f"size = {self.size.value():.2f}\n"
+                    f'position = "{self.position.currentText()}"\n'
+                    f"voice_sync = {str(self.voice_sync.isChecked()).lower()}\n"
+                    f"animation_intensity = {self.intensity.value():.2f}\n"
+                )
+                (self.root_dir / "character_config.toml").write_text(config, encoding="utf-8")
+            except (OSError, ValueError) as error:
+                QMessageBox.critical(self, "Could not save settings", str(error))
+                return
+            self.status.setText("SETTINGS SAVED")
+            self.api_status.setText(
+                "API key entered for next launch" if self.api_key.text().strip()
+                else ("API key detected in environment" if os.environ.get("OPENAI_API_KEY")
+                      else "No API key detected — chat will need one")
+            )
+
+        def launch_rose(self):
+            if self.process is not None and self.process.poll() is None:
+                self.status.setText("ROSE IS ALREADY RUNNING")
+                return
+            self.save_settings()
+            env = os.environ.copy()
+            env["OPENAI_MODEL"] = self.model.text().strip()
+            entered_key = self.api_key.text().strip()
+            if entered_key:
+                env["OPENAI_API_KEY"] = entered_key
+            self.api_key.clear()
+            try:
+                self.process = subprocess.Popen(
+                    [sys.executable, "-m", "rose", "--desktop"],
+                    cwd=self.root_dir,
+                    env=env,
+                )
+                self.status.setText("ROSE DESKTOP STARTED")
+            except OSError as error:
+                QMessageBox.critical(self, "Launch failed", str(error))
+                self.status.setText("LAUNCH FAILED")
+
+        def refresh_process_status(self):
+            if self.process is not None and self.process.poll() is not None:
+                self.status.setText(f"ROSE CLOSED  •  EXIT {self.process.returncode}")
+                self.process = None
+
+    app = QApplication.instance() or QApplication([])
+    app.setApplicationName("Project ROSE Launcher")
+    app.setFont(QFont("Segoe UI", 10))
+    window = LauncherWindow()
+    window.show()
+    return app.exec()
