@@ -123,11 +123,17 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             character_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self.character_view = RoseCharacterWidget(self.character, self.config)
             self.character_view.setVisible(self.config.enabled)
+            placement = {
+                "top-left": Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
+                "top-right": Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop,
+                "bottom-left": Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom,
+                "bottom-right": Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom,
+            }
             self.character_status = QLabel("INITIALIZING")
             self.character_status.setObjectName("characterStatus")
             self.character_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
             character_layout.addWidget(character_title)
-            character_layout.addWidget(self.character_view, 1)
+            character_layout.addWidget(self.character_view, 1, placement[self.config.position])
             character_layout.addWidget(self.character_status)
             content.addWidget(character_panel, 2)
             outer.addLayout(content, 1)
@@ -169,10 +175,16 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.input.setEnabled(False)
             worker = ChatWorker(self.session, prompt)
             self.worker = worker
-            worker.succeeded.connect(lambda text: self.append_message("ROSE", text, "rose"))
-            worker.failed.connect(lambda text: self.append_message("ROSE", text, "error"))
+            worker.succeeded.connect(self.on_response)
+            worker.failed.connect(self.on_failure)
             worker.finished.connect(self.worker_finished)
             worker.start()
+
+        def on_response(self, text):
+            self.append_message("ROSE", text, "rose")
+
+        def on_failure(self, text):
+            self.append_message("ROSE", text, "error")
 
         def worker_finished(self):
             if self.worker is not None:
@@ -183,6 +195,9 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.input.setFocus()
 
         def refresh_character_status(self):
+            if not self.config.enabled:
+                self.character_status.setText("CHARACTER DISABLED")
+                return
             state = self.character.state
             self.character_status.setText(state.value.upper())
             color = "#ff8291" if state is CharacterState.ERROR else "#65d5e8" if state is CharacterState.LISTENING else "#8da5bd"

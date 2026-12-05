@@ -24,9 +24,14 @@ class CharacterConfig:
         if isinstance(self.animation_intensity, bool) or not isinstance(self.animation_intensity, (int, float)) or not 0.0 <= self.animation_intensity <= 2.0:
             raise ValueError("animation_intensity must be between 0 and 2.")
 
-def load_character_config(path: str | Path = "character_config.toml") -> CharacterConfig:
-    """Load validated character settings; absent files use safe defaults."""
-    config_path = Path(path)
+def load_character_config(path: str | Path | None = None) -> CharacterConfig:
+    """Load validated character settings from the working or project directory."""
+    if path is None:
+        working_copy = Path.cwd() / "character_config.toml"
+        project_copy = Path(__file__).resolve().parents[2] / "character_config.toml"
+        config_path = working_copy if working_copy.exists() else project_copy
+    else:
+        config_path = Path(path)
     if not config_path.exists():
         return CharacterConfig()
     return CharacterConfig(**tomllib.loads(config_path.read_text(encoding="utf-8")))
