@@ -1,4 +1,5 @@
 """Translate real ROSE backend events into character states."""
+from collections.abc import Callable
 from rose.core.events import AssistantEvent, AssistantEventType, EventBus
 from rose.character.animation_manager import AnimationManager
 from rose.character.character_states import CharacterState
@@ -6,11 +7,22 @@ from rose.character.expressions import expression_for
 from rose.character.voice_sync import VoiceSynchronizer
 
 class CharacterController:
-    def __init__(self, event_bus: EventBus, *, transition_seconds: float = 0.24) -> None:
+    def __init__(
+        self,
+        event_bus: EventBus,
+        *,
+        transition_seconds: float = 0.24,
+        event_dispatcher: Callable[[AssistantEvent], None] | None = None,
+    ) -> None:
         self.animations = AnimationManager(transition_seconds)
         self.voice = VoiceSynchronizer()
         self._request_id: str | None = None
-        self._unsubscribe = event_bus.subscribe(self.handle_event)
+        if event_dispatcher is not None and not callable(event_dispatcher):
+            raise TypeError("event_dispatcher must be callable or None.")
+        # GUI integrations can enqueue events onto their UI thread before the
+        # controller mutates animation and voice state. The default remains
+        # synchronous for the toolkit-neutral engine and its tests.
+        self._unsubscribe = event_bus.subscribe(event_dispatcher or self.handle_event)
 
     @property
     def state(self) -> CharacterState:
