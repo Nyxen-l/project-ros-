@@ -2,6 +2,8 @@
 
 ## 2026-12-05
 
+- Hardened saved remote MCP URL validation: reject embedded usernames/passwords, query strings, fragments, malformed hosts, invalid ports, and control characters so secrets cannot be persisted in plain-text connector settings.
+- Added regression tests for credential-bearing and malformed remote MCP URLs.
 - Added a step-by-step Windows guide for installing Ollama, downloading and testing a local model, connecting it to ROSE, and troubleshooting common setup issues.
 - Added a launcher choice between an OpenAI API brain and local Ollama AI.
 - Added a loopback-only Ollama chat provider and shared provider selection for the launcher, desktop HUD, and terminal chat.
