@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- Added a per-user Qt lock in the application-data directory so only one ROSE desktop HUD can run at a time; the lock is released when the HUD exits.
+- Added tests for lock acquisition, duplicate-instance rejection, and Qt lock behavior in desktop CI.
+
+## 2026-12-05
+
 - Changed launcher-entered OpenAI API keys to travel through a one-launch stdin pipe instead of the child process environment; the launcher never writes the key to settings files.
 - Added entrypoint and launcher-process tests for the one-time credential handoff.
 
