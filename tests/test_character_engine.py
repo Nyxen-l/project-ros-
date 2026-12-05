@@ -42,6 +42,26 @@ class CharacterEngineTests(unittest.TestCase):
         finally:
             controller.close()
 
+    def test_falsey_callable_dispatcher_is_preserved(self):
+        class FalseyDispatcher:
+            def __init__(self):
+                self.events = []
+            def __bool__(self):
+                return False
+            def __call__(self, event):
+                self.events.append(event)
+
+        dispatcher = FalseyDispatcher()
+        controller = CharacterController(self.bus, event_dispatcher=dispatcher)
+        try:
+            self.emit(AssistantEventType.REQUEST_RECEIVED, request_id="falsey")
+            self.assertEqual(controller.state, CharacterState.IDLE)
+            self.assertEqual(len(dispatcher.events), 1)
+            controller.handle_event(dispatcher.events.pop())
+            self.assertEqual(controller.state, CharacterState.THINKING)
+        finally:
+            controller.close()
+
     def test_stale_request_events_are_ignored(self):
         self.emit(AssistantEventType.REQUEST_RECEIVED, request_id="old")
         self.emit(AssistantEventType.REQUEST_RECEIVED, request_id="new")
