@@ -153,6 +153,39 @@ The `AssistantSession` can be used from Python code to coordinate text conversat
 
 When reporting a bug, include the OS, Python version, steps to reproduce, and the relevant error message. Remove API keys and personal information from logs first.
 
+## Character engine foundation
+
+The first character-engine layer is implemented in `rose/character/` and uses only the Python standard library. Create one shared `EventBus`, pass it to `AssistantSession(event_bus=...)`, and construct `CharacterController(event_bus)`. The controller subscribes to backend events and maintains the canonical character state. Call `controller.close()` when the owning application component shuts down.
+
+Example wiring:
+
+```python
+from rose.core.events import AssistantEvent, AssistantEventType, EventBus
+from rose.core.assistant import AssistantSession
+from rose.character import CharacterController
+from rose.character.character_renderer import CharacterRenderer
+from rose.providers import OpenAIChatProvider
+
+bus = EventBus()
+character = CharacterController(bus)
+renderer = CharacterRenderer(character)
+session = AssistantSession(OpenAIChatProvider.from_env(), event_bus=bus)
+reply = session.send("Hello ROSE")
+
+# Future microphone/TTS components publish actual device/playback events:
+bus.publish(AssistantEvent(AssistantEventType.TTS_STARTED))
+bus.publish(AssistantEvent(AssistantEventType.TTS_AUDIO_LEVEL, level=0.6))
+bus.publish(AssistantEvent(AssistantEventType.TTS_FINISHED))
+frame = renderer.render()  # consumed later by the HUD on its UI thread
+character.close()
+```
+
+The amplitude event must come from the actual TTS playback pipeline. The synchronizer does not capture a microphone, play audio, or invent speech activity. It clamps amplitude samples, applies a noise gate and smoothing, and returns a mouth-open value only while TTS is marked active. A future audio integration should publish `TTS_STARTED`, amplitude samples as `TTS_AUDIO_LEVEL`, and `TTS_FINISHED`; interruption should publish `USER_INTERRUPTED`.
+
+The assistant session publishes `REQUEST_RECEIVED`, `THINKING`, and either `RESPONSE_READY` or `REQUEST_FAILED`. Each request lifecycle event carries a request ID so late events from an older request do not overwrite the state of a newer request. The event bus isolates observer exceptions so an animation/UI failure cannot break the AI request.
+
+`CharacterRenderer` currently returns a toolkit-neutral `CharacterFrame` data object. It is not a PyQt6 widget and does not draw character artwork. `character_config.toml` documents starter settings; a settings loader and desktop controls will be added with the HUD.
+
 ## 6. Current and planned components
 
 | Component | Status | Purpose |
@@ -163,6 +196,7 @@ When reporting a bug, include the OS, Python version, steps to reproduce, and th
 | OpenAI provider adapter | Initial implementation | Sends Chat Completions requests and normalizes responses; uses mocked tests |
 | Assistant session | Initial implementation | Coordinates in-memory turns through any compatible provider; retains 20 successful turns by default with a configurable limit; no persistence or token-aware trimming |
 | Terminal chat command | Initial implementation | Connects the OpenAI adapter to the assistant session for opt-in text chat; no tools or system-action execution |
+| Character engine foundation | Initial implementation | Event-driven state controller, transition model, renderer frame contract, settings model, and TTS amplitude mapping; no visible HUD or audio device integration yet |
 | Additional providers | Planned | Adds local or hosted adapters through the same interface |
 | Voice | Planned | Handles speech input and spoken output |
 | Interface | Planned | Displays the desktop HUD and settings |
@@ -217,9 +251,9 @@ Voice support is planned but not implemented. When it is added, test text mode f
 
 1. [x] Set up the Python package and application bootstrap entry point.
 2. [x] Build the assistant core and connect provider implementations (provider contract, OpenAI adapter, bounded in-memory conversation session, and opt-in terminal chat path are implemented; desktop HUD integration remains).
-3. [ ] Create the first version of the PyQt6 desktop HUD with dark red and blue accents.
-4. [ ] Add speech input and spoken responses.
-5. [ ] Add settings, logs, and a Windows launcher.
+3. [ ] Create the PyQt6 desktop HUD with the ROSE character renderer and dark red/blue styling.
+4. [ ] Add microphone capture and spoken responses, publishing real audio/TTS events to the character engine.
+5. [ ] Add character art/animation assets, settings loading, logs, and a Windows launcher.
 6. [ ] Test the integrated features and document a stable release.
 
 ## 10. Keeping this manual current

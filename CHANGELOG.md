@@ -2,6 +2,15 @@
 
 ## 2026-12-05
 
+- Added the first event-driven character-engine foundation with canonical ROSE states, deterministic expression identifiers, a thread-safe in-process event bus, and smooth transition calculations.
+- Added optional assistant-session lifecycle events so real request start, thinking, response-ready, and failure events can drive the character controller without coupling the AI provider to UI code.
+- Added a toolkit-neutral character frame model, validated starter configuration, and a TTS amplitude-to-mouth synchronizer that remains silent unless playback is explicitly marked active.
+- Added tests for state transitions, stale request events, observer isolation, renderer snapshots, configuration validation, assistant event emission, and voice synchronization.
+- The visible HUD character, character art/animation assets, microphone capture, and live TTS hookup remain follow-up phases because those application layers are not yet present.
+
+
+## 2026-12-05
+
 - Hardened direct OpenAI timeout construction against extremely large integers that overflow when converted to a float; invalid values now raise a consistent configuration error.
 - Added a regression test for unrepresentably large timeout values.
 

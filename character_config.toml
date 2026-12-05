@@ -1,0 +1,8 @@
+# Starter settings for the future ROSE desktop character HUD.
+# Not loaded by a desktop settings window yet.
+enabled = true
+quality = "low"
+size = 1.0
+position = "bottom-right"
+voice_sync = true
+animation_intensity = 1.0
