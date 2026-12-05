@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from rose.core.assistant import AssistantSession
 from rose.core.events import AssistantEvent, AssistantEventType, EventBus
 from rose.core.providers import ProviderError
-from rose.providers.openai import OpenAIChatProvider
+from rose.providers.factory import create_provider_from_env
 from rose.character.character_controller import CharacterController
 from rose.character.character_states import CharacterState
 from rose.character.config import load_character_config
