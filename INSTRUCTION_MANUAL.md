@@ -75,11 +75,108 @@ Microphone capture, speech recognition, TTS playback, persistent chat storage, a
 Keep API keys private. Do not commit credentials, webhook URLs, or personal information. ROSE does not execute computer actions in the current release.
 
 
-## Choosing ROSE's AI brain
+## Set up Local AI with Ollama (Windows)
 
-Open the launcher and select one of the two choices under **General & AI**:
+This walkthrough connects a model running on your own PC to ROSE. You do not need an OpenAI API key for this mode. ROSE's Local AI provider currently talks to Ollama's local HTTP API at `http://127.0.0.1:11434`; it does not connect to remote Ollama servers.
 
-- **API Brain — OpenAI:** enter an OpenAI API key in the masked field for one launch, or provide `OPENAI_API_KEY` in the environment. The model is configurable separately.
-- **Local AI — Ollama:** install Ollama, download a model such as `qwen2.5:3b` with `ollama pull qwen2.5:3b`, and make sure Ollama is running. Set the local model and local server URL in the launcher. The default is `qwen2.5:3b` at `http://127.0.0.1:11434`.
+### Step 1 — Install Ollama
 
-The selected provider is saved as a non-secret preference. API keys are never written to the settings file. Local AI requests are sent only to localhost/loopback addresses; a remote host is rejected. Local models use your computer's CPU/GPU and memory, so speed and model quality depend on your hardware. If the chosen local model is not installed or Ollama is not running, ROSE will show a connection error rather than silently switching to the online API.
+1. Open the official [Ollama for Windows download page](https://ollama.com/download/windows).
+2. Download and run the Windows installer.
+3. Finish installation and open Ollama. Keep it running in the background.
+
+Open a new PowerShell window and check that the command is available:
+
+```powershell
+ollama --version
+```
+
+If PowerShell says the command is not recognized, finish/restart the Ollama installation and open a new PowerShell window.
+
+### Step 2 — Download a model
+
+For a modest first test, ROSE's default model is `qwen2.5:3b`. Download it once:
+
+```powershell
+ollama pull qwen2.5:3b
+```
+
+This downloads several gigabytes, so the first download can take a while. Model storage and runtime memory are local to your PC. If your PC struggles with this model, choose a smaller Ollama model and enter its exact name in ROSE's **Local model (Ollama)** field.
+
+Check that the model is installed:
+
+```powershell
+ollama list
+```
+
+### Step 3 — Test Ollama before connecting ROSE
+
+Run a short test:
+
+```powershell
+ollama run qwen2.5:3b
+```
+
+Type a simple question and confirm that the model replies. To leave the model chat, type `/bye`.
+
+Ollama normally starts its local service when the Windows app is running. If ROSE later says it cannot reach Ollama, open the Ollama app first. If the service is not running, open a separate PowerShell window and run:
+
+```powershell
+ollama serve
+```
+
+Keep that window open while using ROSE. If Ollama reports that the port is already in use, its service is probably already running; do not start a second copy.
+
+### Step 4 — Install and open ROSE
+
+In PowerShell, move into your ROSE repository folder. Replace the example path with the folder where you cloned ROSE:
+
+```powershell
+cd "$HOME\Projects\project-ros-"
+```
+
+Create and activate the Python environment (skip the first two commands if you already created and activated this project's `.venv`):
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[desktop]"
+```
+
+If PowerShell blocks activation, use this command for the current PowerShell window, then activate again:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+Start the launcher:
+
+```powershell
+python -m rose --launcher
+```
+
+### Step 5 — Connect Local AI to ROSE
+
+1. In the launcher, open **General & AI**.
+2. Set **Brain provider** to **Local AI — Ollama**.
+3. Set **Local model (Ollama)** to the exact model name shown by `ollama list`, for example `qwen2.5:3b`.
+4. Leave **Local Ollama URL** as `http://127.0.0.1:11434` unless you changed Ollama's local port.
+5. Press **Save settings**, then **LAUNCH ROSE**.
+6. Send a short message in the ROSE chat HUD to test the connection.
+
+ROSE saves the provider choice, model name, and local URL in `launcher_settings.toml`. It does not save an API key there. When Local AI is selected, the launcher removes `OPENAI_API_KEY` from the ROSE process environment. The local provider accepts only localhost/loopback URLs, so it will reject remote addresses rather than send your chat to another machine.
+
+### Troubleshooting
+
+| What you see | What to check |
+|---|---|
+| `ollama` is not recognized | Reopen PowerShell after installing Ollama; confirm the Windows app installed correctly. |
+| ROSE cannot reach local Ollama | Start the Ollama app. If needed, run `ollama serve` in a separate PowerShell window. |
+| Model not found | Run `ollama list`; then use the exact model name in ROSE, or download it with `ollama pull MODEL_NAME`. |
+| Ollama responds in its terminal but ROSE does not | Confirm the ROSE URL is `http://127.0.0.1:11434`, save settings, and restart ROSE. |
+| Responses are very slow or the PC runs out of memory | Try a smaller model. Local model speed depends on available RAM, CPU, and GPU. |
+| You selected Local AI but ROSE asks for an API key | Save the settings with **Local AI — Ollama** selected, then launch from that same launcher. |
+
+**Important:** Local AI avoids sending prompts to the OpenAI API, but the model still runs on your PC and uses its memory and processing power. Downloading a model requires an internet connection once; chatting with an already downloaded model can work offline while Ollama is running.
