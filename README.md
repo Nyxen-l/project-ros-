@@ -11,7 +11,7 @@ ROSE combines AI conversation with an original animated desktop character and a 
 - **Animated desktop HUD** — original vector character with event-driven expressions and a crimson/electric-blue theme.
 - **Configurable character** — visibility, quality, scale, screen anchor, voice-sync toggle, and animation intensity.
 - **Credential privacy** — an optional masked API-key field passes the key to the launched process only; the key is never written to a settings file.
-- **Connector foundation** — optional MCP client support for local stdio and remote HTTPS Streamable HTTP servers, with explicit per-tool approval and risk-based execution controls.
+- **Connector foundation** — optional MCP client support for local stdio and remote HTTPS Streamable HTTP servers, plus configured direct REST API connectors. All tools use explicit per-tool approval and risk-based execution controls.
 
 ## Quick start
 
@@ -40,7 +40,7 @@ The desktop opens without an API key, but chat requests need `OPENAI_API_KEY`. Y
 
 ## Connector scope
 
-The connector package currently provides MCP stdio and HTTPS Streamable HTTP transports, tool discovery, and an explicit permission manager. It is a foundation for future direct REST adapters and HUD controls; it does not yet provide prebuilt service integrations or automatic AI tool calling. See [INSTRUCTION_MANUAL.md](INSTRUCTION_MANUAL.md) for details.
+The connector package provides MCP stdio and HTTPS Streamable HTTP transports, configured direct REST endpoints, tool discovery, and an explicit permission manager. It does not yet provide prebuilt Gmail/Discord/GitHub adapters, OAuth setup, HUD controls, or automatic AI tool calling. See [INSTRUCTION_MANUAL.md](INSTRUCTION_MANUAL.md) for details.
 
 ## Current limitations
 
