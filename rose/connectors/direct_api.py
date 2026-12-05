@@ -46,12 +46,14 @@ class DirectAPIConnector:
         headers: Mapping[str, str] | None = None,
         timeout: float = 15.0,
     ) -> None:
+        if not isinstance(base_url, str):
+            raise TypeError("Direct API base URL must be a string.")
         parsed = urlparse(base_url)
-        if parsed.scheme != "https" or not parsed.netloc:
-            raise ValueError("Direct API connectors require an HTTPS base URL.")
+        if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+            raise ValueError("Direct API connectors require an HTTPS URL without embedded credentials.")
         if parsed.query or parsed.fragment:
             raise ValueError("Base URL cannot contain a query or fragment.")
-        if not name.strip():
+        if not isinstance(name, str) or not name.strip():
             raise ValueError("Connector name cannot be empty.")
         if timeout <= 0:
             raise ValueError("Timeout must be positive.")
