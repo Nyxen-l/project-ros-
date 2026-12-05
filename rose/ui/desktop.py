@@ -1,6 +1,7 @@
 """PyQt6 desktop HUD connecting chat requests to ROSE's character."""
 from __future__ import annotations
 import html
+import os
 from collections.abc import Sequence
 
 from rose.core.assistant import AssistantSession
@@ -21,7 +22,9 @@ class _UnavailableProvider:
     def complete(self, messages):
         raise ProviderError("OPENAI_API_KEY is not configured.")
 
-def launch_desktop(argv: Sequence[str] | None = None) -> int:
+def launch_desktop(
+    argv: Sequence[str] | None = None, *, api_key: str | None = None
+) -> int:
     """Launch the optional PyQt6 chat-and-character HUD."""
     if not QT_AVAILABLE:
         raise RuntimeError(
@@ -73,7 +76,13 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.worker = None
             self.farewell_started = False
             try:
-                provider = OpenAIChatProvider.from_env()
+                provider = (
+                    OpenAIChatProvider(
+                        api_key, model=os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
+                    )
+                    if api_key is not None
+                    else OpenAIChatProvider.from_env()
+                )
                 self.provider_ready = True
             except ProviderError:
                 provider = _UnavailableProvider()
