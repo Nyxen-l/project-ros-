@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 from rose import __version__
 from rose.core.assistant import AssistantSession
 from rose.core.providers import ProviderError
-from rose.providers.openai import OpenAIChatProvider
+from rose.providers.factory import create_provider_from_env
 
 DEFAULT_SYSTEM_PROMPT = (
     "You are ROSE, a helpful and careful desktop assistant. "
