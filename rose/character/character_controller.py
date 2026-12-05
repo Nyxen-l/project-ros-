@@ -22,7 +22,8 @@ class CharacterController:
         # GUI integrations can enqueue events onto their UI thread before the
         # controller mutates animation and voice state. The default remains
         # synchronous for the toolkit-neutral engine and its tests.
-        self._unsubscribe = event_bus.subscribe(event_dispatcher or self.handle_event)
+        dispatcher = self.handle_event if event_dispatcher is None else event_dispatcher
+        self._unsubscribe = event_bus.subscribe(dispatcher)
 
     @property
     def state(self) -> CharacterState:
