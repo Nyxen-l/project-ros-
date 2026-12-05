@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05
+
+- Hardened direct OpenAI timeout construction against extremely large integers that overflow when converted to a float; invalid values now raise a consistent configuration error.
+- Added a regression test for unrepresentably large timeout values.
+
+
 ## 2026-12-04
 
 - Hardened OpenAI timeout validation to reject non-finite values (`nan`, `inf`, and `-inf`) in both direct construction and environment configuration, before any network request.
