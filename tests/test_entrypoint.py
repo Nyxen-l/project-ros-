@@ -1,14 +1,16 @@
-"""Tests for the ROSE bootstrap and terminal chat command."""
-
+"""Tests for the ROSE bootstrap and launcher preferences."""
+import io
+import tempfile
 import unittest
 from contextlib import redirect_stdout
-import io
+from pathlib import Path
 from unittest.mock import patch
 
 from rose import __version__
 from rose.core.assistant import AssistantSession
 from rose.core.providers import ChatMessage, ChatResponse, ProviderError
 from rose.__main__ import main, run_chat
+from rose.ui.launcher import load_launcher_settings, save_launcher_settings
 
 
 class FakeProvider:
@@ -35,7 +37,7 @@ class EntrypointTests(unittest.TestCase):
     def test_default_command_keeps_bootstrap_status(self):
         output = []
         self.assertEqual(main([], output_fn=output.append), 0)
-        self.assertIn("Run with --desktop", output[0])
+        self.assertIn("Run with --launcher", output[0])
 
     def test_version_flag_prints_package_version(self):
         output = io.StringIO()
@@ -46,76 +48,61 @@ class EntrypointTests(unittest.TestCase):
         self.assertIn(__version__, output.getvalue())
 
     def test_chat_uses_configured_provider_and_conversation_session(self):
-        provider = FakeProvider()
-        output = []
+        provider, output = FakeProvider(), []
         prompts = iter(["  Hello ROSE  ", "/quit"])
-        with patch(
-            "rose.__main__.OpenAIChatProvider.from_env",
-            return_value=provider,
-        ):
-            result = main(
-                ["--chat"],
-                input_fn=lambda prompt: next(prompts),
-                output_fn=output.append,
-                error_fn=output.append,
-            )
-
+        with patch("rose.__main__.OpenAIChatProvider.from_env", return_value=provider):
+            result = main(["--chat"], input_fn=lambda prompt: next(prompts),
+                          output_fn=output.append, error_fn=output.append)
         self.assertEqual(result, 0)
         self.assertEqual(len(provider.calls), 1)
-        self.assertEqual(
-            provider.calls[0][-1],
-            ChatMessage("user", "Hello ROSE"),
-        )
+        self.assertEqual(provider.calls[0][-1], ChatMessage("user", "Hello ROSE"))
         self.assertIn("ROSE: Hello from the test provider.", output)
         self.assertEqual(provider.calls[0][0].role, "system")
 
     def test_missing_provider_configuration_fails_without_entering_chat(self):
         errors = []
-        with patch(
-            "rose.__main__.OpenAIChatProvider.from_env",
-            side_effect=ProviderError("OPENAI_API_KEY is not configured."),
-        ):
+        with patch("rose.__main__.OpenAIChatProvider.from_env",
+                   side_effect=ProviderError("OPENAI_API_KEY is not configured.")):
             result = main(["--chat"], error_fn=errors.append)
-
         self.assertEqual(result, 2)
         self.assertIn("OPENAI_API_KEY is not configured", errors[0])
 
     def test_provider_failure_is_safe_and_chat_can_continue(self):
-        session = AssistantSession(FailingOnceProvider())
-        output = []
+        session, output = AssistantSession(FailingOnceProvider()), []
         prompts = iter(["First", "Second", "/exit"])
-
-        self.assertEqual(
-            run_chat(
-                session,
-                input_fn=lambda prompt: next(prompts),
-                output_fn=output.append,
-            ),
-            0,
-        )
+        self.assertEqual(run_chat(session, input_fn=lambda prompt: next(prompts),
+                                  output_fn=output.append), 0)
         self.assertTrue(any("couldn't get a response" in line for line in output))
         self.assertIn("ROSE: Recovered.", output)
-        self.assertFalse(
-            any("private provider detail" in line for line in output)
-        )
+        self.assertFalse(any("private provider detail" in line for line in output))
 
     def test_empty_input_is_ignored_and_eof_closes_cleanly(self):
-        session = AssistantSession(FakeProvider())
-        output = []
+        session, output = AssistantSession(FakeProvider()), []
         prompts = iter(["   ", ""])
 
-        def input_fn(prompt):
+        def next_prompt(prompt):
             try:
                 return next(prompts)
             except StopIteration:
                 raise EOFError
 
-        self.assertEqual(
-            run_chat(session, input_fn=input_fn, output_fn=output.append),
-            0,
-        )
+        self.assertEqual(run_chat(session, input_fn=next_prompt, output_fn=output.append), 0)
         self.assertEqual(session.history, ())
         self.assertTrue(any("ROSE: Chat closed." in line for line in output))
+
+
+class LauncherSettingsTests(unittest.TestCase):
+    def test_launcher_preferences_round_trip_without_credentials(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "launcher_settings.toml"
+            save_launcher_settings("gpt-4o", path)
+            self.assertEqual(load_launcher_settings(path), {"model": "gpt-4o"})
+            self.assertNotIn("API_KEY", path.read_text(encoding="utf-8"))
+
+    def test_invalid_model_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(ValueError):
+                save_launcher_settings("  ", Path(folder) / "settings.toml")
 
 
 if __name__ == "__main__":
