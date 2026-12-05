@@ -2,6 +2,13 @@
 
 ## 2026-12-05
 
+- Routed desktop character events through a queued Qt signal so assistant-worker events update character state on the UI thread rather than mutating UI-owned animation state directly.
+- Kept the character engine toolkit-neutral by adding an optional event-dispatch callback; synchronous dispatch remains the default outside the Qt HUD.
+- Added a regression test proving a custom dispatcher can defer character-state mutation until the event is delivered.
+- Added Windows Python 3.11/3.13 unit-test and compile jobs, plus a Windows PyQt6 offscreen character-render smoke test.
+
+## 2026-12-05
+
 - Added a dedicated PyQt6 ROSE Launcher with General & AI and Character settings tabs.
 - Added one-click launch of the existing desktop HUD, process status monitoring, and a shortcut to the configuration folder.
 - Added editable OpenAI model selection and a masked API-key field. API keys are passed only to the launched process and are never written to configuration files.
