@@ -50,7 +50,7 @@ class EntrypointTests(unittest.TestCase):
     def test_chat_uses_configured_provider_and_conversation_session(self):
         provider, output = FakeProvider(), []
         prompts = iter(["  Hello ROSE  ", "/quit"])
-        with patch("rose.__main__.OpenAIChatProvider.from_env", return_value=provider):
+        with patch("rose.__main__.create_provider_from_env", return_value=provider):
             result = main(["--chat"], input_fn=lambda prompt: next(prompts),
                           output_fn=output.append, error_fn=output.append)
         self.assertEqual(result, 0)
@@ -61,7 +61,7 @@ class EntrypointTests(unittest.TestCase):
 
     def test_missing_provider_configuration_fails_without_entering_chat(self):
         errors = []
-        with patch("rose.__main__.OpenAIChatProvider.from_env",
+        with patch("rose.__main__.create_provider_from_env",
                    side_effect=ProviderError("OPENAI_API_KEY is not configured.")):
             result = main(["--chat"], error_fn=errors.append)
         self.assertEqual(result, 2)
