@@ -33,12 +33,18 @@ class OpenAIChatProvider:
             raise ValueError("The OpenAI model name must not be empty.")
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
             raise TypeError("The request timeout must be a positive finite number.")
-        if not math.isfinite(timeout) or timeout <= 0:
+        try:
+            normalized_timeout = float(timeout)
+        except OverflowError:
+            raise ValueError(
+                "The request timeout must be a positive finite number."
+            ) from None
+        if not math.isfinite(normalized_timeout) or normalized_timeout <= 0:
             raise ValueError("The request timeout must be a positive finite number.")
 
         self._api_key = api_key.strip()
         self.model = model.strip()
-        self.timeout = float(timeout)
+        self.timeout = normalized_timeout
 
     @classmethod
     def from_env(
