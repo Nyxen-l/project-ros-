@@ -21,16 +21,25 @@ class MCPServerConfig:
     headers: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if not self.name.strip():
+        if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("MCP server name cannot be empty.")
+        if not isinstance(self.args, tuple) or not all(isinstance(x, str) for x in self.args):
+            raise TypeError("MCP arguments must be a tuple of strings.")
+        if not isinstance(self.env, Mapping) or not isinstance(self.headers, Mapping):
+            raise TypeError("MCP environment and headers must be mappings.")
         if self.transport not in {"stdio", "http"}:
             raise ValueError("MCP transport must be 'stdio' or 'http'.")
         if self.transport == "stdio" and not self.command:
             raise ValueError("stdio MCP servers require an executable command.")
         if self.transport == "http" and not self.url:
             raise ValueError("HTTP MCP servers require a URL.")
-        if self.transport == "http" and not self.url.startswith("https://"):
-            raise ValueError("Remote MCP servers must use HTTPS.")
+        if self.transport == "http":
+            from urllib.parse import urlparse
+            parsed = urlparse(self.url)
+            if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+                raise ValueError("Remote MCP servers must use HTTPS without embedded credentials.")
+            if parsed.fragment:
+                raise ValueError("Remote MCP URLs cannot contain fragments.")
         if any(not isinstance(key, str) or not isinstance(value, str)
                for key, value in self.env.items()):
             raise TypeError("MCP environment values must be strings.")
