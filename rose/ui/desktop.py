@@ -81,7 +81,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             header.addWidget(brand)
             header.addWidget(subtitle)
             header.addStretch(1)
-            self.connection = QLabel("AI PROVIDER READY" if self.provider_ready else "API KEY REQUIRED")
+            self.connection = QLabel("AI BRAIN READY" if self.provider_ready else "AI BRAIN NOT READY")
             self.connection.setObjectName("status")
             header.addWidget(self.connection)
             outer.addLayout(header)
