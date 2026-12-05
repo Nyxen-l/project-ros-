@@ -1,0 +1,1 @@
+"""Optional desktop user interface for Project ROSE."""

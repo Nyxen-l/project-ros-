@@ -1,5 +1,7 @@
-"""Validated character-engine settings."""
+"""Validated character-engine settings and TOML loading."""
 from dataclasses import dataclass
+from pathlib import Path
+import tomllib
 
 @dataclass(frozen=True, slots=True)
 class CharacterConfig:
@@ -21,3 +23,10 @@ class CharacterConfig:
             raise ValueError("size must be between 0.25 and 3.0.")
         if isinstance(self.animation_intensity, bool) or not isinstance(self.animation_intensity, (int, float)) or not 0.0 <= self.animation_intensity <= 2.0:
             raise ValueError("animation_intensity must be between 0 and 2.")
+
+def load_character_config(path: str | Path = "character_config.toml") -> CharacterConfig:
+    """Load validated character settings; absent files use safe defaults."""
+    config_path = Path(path)
+    if not config_path.exists():
+        return CharacterConfig()
+    return CharacterConfig(**tomllib.loads(config_path.read_text(encoding="utf-8")))

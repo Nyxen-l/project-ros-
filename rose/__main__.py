@@ -68,10 +68,14 @@ def main(
         action="version",
         version=f"%(prog)s {__version__}",
     )
-    parser.add_argument(
-        "--chat",
-        action="store_true",
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--chat", action="store_true",
         help="start a text-only terminal chat using the configured OpenAI provider",
+    )
+    modes.add_argument(
+        "--desktop", action="store_true",
+        help="launch the PyQt6 desktop HUD with ROSE's animated character",
     )
     args = parser.parse_args(argv)
 
@@ -91,7 +95,16 @@ def main(
         )
         return run_chat(session, input_fn=input_fn, output_fn=output_fn)
 
-    output_fn("ROSE foundation is installed. The desktop HUD is not implemented yet.")
+    if args.desktop:
+        try:
+            from rose.ui.desktop import launch_desktop
+            return launch_desktop()
+        except (ImportError, RuntimeError) as error:
+            report_error = error_fn or (lambda message: print(message, file=sys.stderr))
+            report_error(f"ROSE desktop could not start: {error}")
+            return 2
+
+    output_fn("ROSE foundation is installed. Run with --desktop to open the desktop HUD.")
     return 0
 
 
