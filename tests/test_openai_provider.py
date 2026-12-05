@@ -111,6 +111,10 @@ class OpenAIChatProviderTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     OpenAIChatProvider("test-secret", timeout=value)
 
+    def test_direct_constructor_rejects_unrepresentably_large_timeout(self):
+        with self.assertRaisesRegex(ValueError, "positive finite number"):
+            OpenAIChatProvider("test-secret", timeout=10**10000)
+
     def test_empty_messages_are_rejected_before_network(self):
         with patch("rose.providers.openai.urlopen") as mock_urlopen:
             with self.assertRaises(ValueError):
