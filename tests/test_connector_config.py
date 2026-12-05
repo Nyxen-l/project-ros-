@@ -25,6 +25,30 @@ class ConnectorConfigTests(unittest.TestCase):
             validate_connector({"name": "unsafe", "transport": "http",
                                 "url": "http://example.com"})
 
+    def test_rejects_credential_bearing_remote_url(self):
+        unsafe_urls = (
+            "https://user:password@mcp.example.com/mcp",
+            "https://user@mcp.example.com/mcp",
+            "https://:password@mcp.example.com/mcp",
+        )
+        for url in unsafe_urls:
+            with self.subTest(url=url), self.assertRaisesRegex(ValueError, "credentials"):
+                validate_connector({"name": "unsafe", "transport": "http", "url": url})
+
+    def test_rejects_query_and_fragment_that_could_leak_secrets(self):
+        for url in (
+            "https://mcp.example.com/mcp?token=secret",
+            "https://mcp.example.com/mcp#access-token",
+        ):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                validate_connector({"name": "unsafe", "transport": "http", "url": url})
+
+    def test_rejects_malformed_https_urls(self):
+        for url in ("https://", "https:///missing-host", "https://host:99999/mcp",
+                    "https://mcp.example.com/\nheader: value"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                validate_connector({"name": "unsafe", "transport": "http", "url": url})
+
     def test_rejects_duplicate_names_case_insensitively(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "connectors.json"
