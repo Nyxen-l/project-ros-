@@ -67,7 +67,7 @@ jobs:
       - name: Install desktop extra
         run: python -m pip install -e ".[desktop]"
       - name: Render character widget offscreen
-        run: python -m unittest tests.test_qt_character -v
+        run: python -m unittest tests.test_qt_character tests.test_instance_lock -v
 
   desktop-smoke:
     name: PyQt6 character render smoke test
