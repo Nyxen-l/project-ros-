@@ -62,7 +62,7 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
             provider = create_provider_from_env()
         except ProviderError as error:
             report_error = error_fn or (lambda message: print(message, file=sys.stderr))
-            report_error(f"ROSE could not start chat: {error}")
+            report_error(f"ROSE could not start the selected AI brain: {error}")
             return 2
         return run_chat(AssistantSession(provider, system_prompt=DEFAULT_SYSTEM_PROMPT),
                         input_fn=input_fn, output_fn=output_fn)
