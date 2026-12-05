@@ -59,7 +59,7 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
             return 2
     if args.chat:
         try:
-            provider = OpenAIChatProvider.from_env()
+            provider = create_provider_from_env()
         except ProviderError as error:
             report_error = error_fn or (lambda message: print(message, file=sys.stderr))
             report_error(f"ROSE could not start chat: {error}")
