@@ -13,30 +13,53 @@ def project_root() -> Path:
 
 
 def load_launcher_settings(path: str | Path | None = None) -> dict[str, str]:
-    """Load non-secret launcher preferences."""
+    """Load non-secret API/local AI preferences."""
     settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
+    defaults = {
+        "brain_provider": "api",
+        "model": "gpt-4o-mini",
+        "local_model": "qwen2.5:3b",
+        "local_base_url": "http://127.0.0.1:11434",
+    }
     if not settings_path.exists():
-        return {"model": "gpt-4o-mini"}
+        return defaults
     data = tomllib.loads(settings_path.read_text(encoding="utf-8"))
-    model = data.get("ai", {}).get("model", "gpt-4o-mini")
-    if not isinstance(model, str) or not model.strip():
-        return {"model": "gpt-4o-mini"}
-    return {"model": model.strip()}
+    ai = data.get("ai", {})
+    for key in defaults:
+        value = ai.get(key, defaults[key])
+        if isinstance(value, str) and value.strip():
+            defaults[key] = value.strip()
+    if defaults["brain_provider"] not in ("api", "local"):
+        defaults["brain_provider"] = "api"
+    return defaults
 
 
-def save_launcher_settings(model: str, path: str | Path | None = None) -> None:
-    """Persist harmless preferences; API keys are deliberately never written."""
-    clean_model = model.strip()
-    if not clean_model or any(char in clean_model for char in "\r\n"):
-        raise ValueError("Enter a valid model name.")
+def save_launcher_settings(
+    model: str,
+    path: str | Path | None = None,
+    *,
+    brain_provider: str = "api",
+    local_model: str = "qwen2.5:3b",
+    local_base_url: str = "http://127.0.0.1:11434",
+) -> None:
+    """Persist provider preferences; credentials are deliberately never written."""
+    values = {
+        "model": model,
+        "local_model": local_model,
+        "local_base_url": local_base_url,
+    }
+    if brain_provider not in ("api", "local"):
+        raise ValueError("Choose API Brain or Local AI.")
+    for key, value in values.items():
+        if not isinstance(value, str) or not value.strip() or any(char in value for char in "\r\n"):
+            raise ValueError(f"Enter a valid {key.replace('_', ' ')}.")
     settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
-    escaped_model = clean_model.replace("\\", "\\\\").replace('"', '\\"')
-    settings_path.write_text(
-        "# ROSE launcher preferences. Never put API keys in this file.\n"
-        "[ai]\n"
-        f'model = "{escaped_model}"\n',
-        encoding="utf-8",
-    )
+    lines = ["# ROSE preferences. Never put API keys in this file.", "[ai]",
+             f'brain_provider = "{brain_provider}"']
+    for key, value in values.items():
+        escaped = value.strip().replace("\\", "\\\\").replace('"', '\\"')
+        lines.append(f'{key} = "{escaped}"')
+    settings_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def launch_launcher() -> int:
