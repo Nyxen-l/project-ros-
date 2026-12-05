@@ -188,7 +188,7 @@ def launch_launcher() -> int:
             self.poller.timeout.connect(self.refresh_process_status)
             self.poller.start(1000)
 
-        def save_settings(self):
+        def save_settings(self) -> bool:
             try:
                 save_launcher_settings(self.model.text())
                 config = (
@@ -202,7 +202,7 @@ def launch_launcher() -> int:
                 (self.root_dir / "character_config.toml").write_text(config, encoding="utf-8")
             except (OSError, ValueError) as error:
                 QMessageBox.critical(self, "Could not save settings", str(error))
-                return
+                return False
             self.status.setText("SETTINGS SAVED")
             self.api_status.setText(
                 "API key entered for next launch" if self.api_key.text().strip()
@@ -214,7 +214,8 @@ def launch_launcher() -> int:
             if self.process is not None and self.process.poll() is None:
                 self.status.setText("ROSE IS ALREADY RUNNING")
                 return
-            self.save_settings()
+            if not self.save_settings():
+                return
             env = os.environ.copy()
             env["OPENAI_MODEL"] = self.model.text().strip()
             entered_key = self.api_key.text().strip()
