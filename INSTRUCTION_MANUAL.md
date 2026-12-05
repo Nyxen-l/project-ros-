@@ -49,12 +49,12 @@ From the repository folder in PowerShell:
 
    ```powershell
    python -m pip install -e .
+   ```
 
    For the desktop HUD, install the optional PyQt6 extra:
 
    ```powershell
    python -m pip install -e ".[desktop]"
-   ```
    ```
 
    The build backend is declared in `pyproject.toml`. If it is not already installed, pip may need internet access to download it.
@@ -156,7 +156,7 @@ The current runnable commands include a bootstrap check, an opt-in terminal chat
 - `python -m rose --desktop` launches the PyQt6 chat HUD and animated ROSE character. Install the optional dependency first with `python -m pip install -e ".[desktop]"`. If no API key is configured, the HUD still opens but AI requests show a safe setup message.
 - `python -m unittest discover -v` runs the standard-library unit tests, including mocked provider, assistant-session, and terminal-entrypoint tests.
 
-The `AssistantSession` can be used from Python code to coordinate text conversations through a configured provider, but there is not yet a chat window, voice pipeline, assistant tool executor, or Windows desktop launcher. Do not treat the bootstrap message or the provider/session foundation alone as a completed application.
+The `AssistantSession` can be used from Python code and is now connected to the optional PyQt6 chat window. Voice input/output, an assistant tool executor, and a packaged Windows launcher are still planned. Do not treat the bootstrap message or the provider/session foundation alone as a completed application.
 
 When reporting a bug, include the OS, Python version, steps to reproduce, and the relevant error message. Remove API keys and personal information from logs first.
 
@@ -260,7 +260,7 @@ Voice support is planned but not implemented. When it is added, test text mode f
 2. [x] Build the assistant core and connect provider implementations (provider contract, OpenAI adapter, bounded in-memory conversation session, and opt-in terminal chat path are implemented; desktop HUD integration remains).
 3. [x] Create the first PyQt6 desktop HUD with the original animated vector character and dark red/blue styling.
 4. [ ] Add microphone capture, speech recognition, and spoken responses, publishing real audio/TTS events to the character engine.
-5. [ ] Add character art/animation assets, settings loading, logs, and a Windows launcher.
+5. [ ] Add higher-fidelity layered character assets, a settings editor, logs, and a Windows launcher.
 6. [ ] Test the integrated features and document a stable release.
 
 ## 10. Keeping this manual current
