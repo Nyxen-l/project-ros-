@@ -7,7 +7,7 @@ ROSE combines AI conversation with an original animated desktop character and a 
 ## Features
 
 - **Launcher and settings** — open a control center with one-click launch, model selection, and character preferences.
-- **AI conversation** — connect through the OpenAI provider adapter.
+- **Two brain choices** — use an online OpenAI API brain or a local Ollama model. Switch between them in the launcher; local mode sends chat requests only to localhost.
 - **Animated desktop HUD** — original vector character with event-driven expressions and a crimson/electric-blue theme.
 - **Configurable character** — visibility, quality, scale, screen anchor, voice-sync toggle, and animation intensity.
 - **Credential privacy** — an optional masked API-key field passes the key to the launched process only; the key is never written to a settings file.
@@ -24,7 +24,7 @@ python -m pip install -e ".[desktop,mcp]"
 python -m rose --launcher
 ```
 
-The launcher has **Launch ROSE**, **General & AI**, and **Character** sections. Settings are saved in `launcher_settings.toml` and `character_config.toml` in the project folder. API keys are not stored in either file.
+The launcher has **Launch ROSE**, **General & AI**, **Character**, and **Connectors** sections. Under General & AI, choose **API Brain — OpenAI** or **Local AI — Ollama**. Settings are saved in `launcher_settings.toml` and `character_config.toml` in the project folder. API keys are never stored in either file.
 
 MCP support is optional. Install it with `python -m pip install -e ".[mcp]"` if you only need the connector runtime.
 
@@ -36,7 +36,7 @@ python -m rose --chat
 python -m unittest discover -v
 ```
 
-The desktop opens without an API key, but chat requests need `OPENAI_API_KEY`. You may set it in the environment before starting the launcher, or enter it in the launcher's masked field for a single launch.
+**API Brain:** set `OPENAI_API_KEY` before starting the launcher, or enter it in the masked field for a single launch. **Local AI:** install Ollama, download a model (for example `ollama pull qwen2.5:3b`), start Ollama, then select Local AI in the launcher. The default local endpoint is `http://127.0.0.1:11434`; local mode is restricted to loopback addresses and does not use the OpenAI API key. The default local model is `qwen2.5:3b`.
 
 ## Connector scope
 
