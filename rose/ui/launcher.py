@@ -42,7 +42,7 @@ def save_launcher_settings(model: str, path: str | Path | None = None) -> None:
 def launch_launcher() -> int:
     """Show the ROSE launcher. PyQt6 remains an optional dependency."""
     try:
-        from PyQt6.QtCore import QTimer, QUrl
+        from PyQt6.QtCore import QTimer, QUrl, Qt
         from PyQt6.QtGui import QFont, QDesktopServices
         from PyQt6.QtWidgets import (
             QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
@@ -240,10 +240,10 @@ def launch_launcher() -> int:
                 transport = connector["transport"].upper()
                 target = connector.get("command", "") if connector["transport"] == "stdio" else connector.get("url", "")
                 item = QListWidgetItem(f'{connector["name"]}  •  {transport}  •  {target}')
-                item.setFlags(item.flags() | item.ItemFlag.ItemIsUserCheckable)
+                item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
                 item.setCheckState(
-                    item.CheckState.Checked if connector.get("enabled", True)
-                    else item.CheckState.Unchecked
+                    Qt.CheckState.Checked if connector.get("enabled", True)
+                    else Qt.CheckState.Unchecked
                 )
                 item.setData(256, connector["name"])
                 self.connector_list.addItem(item)
@@ -253,7 +253,7 @@ def launch_launcher() -> int:
             name = item.data(256)
             for connector in self.connector_items:
                 if connector["name"] == name:
-                    connector["enabled"] = item.checkState() == item.CheckState.Checked
+                    connector["enabled"] = item.checkState() == Qt.CheckState.Checked
                     break
 
         def add_connector(self):
@@ -313,6 +313,7 @@ def launch_launcher() -> int:
                 else ("API key detected in environment" if os.environ.get("OPENAI_API_KEY")
                       else "No API key detected — chat will need one")
             )
+            return True
 
         def launch_rose(self):
             if self.process is not None and self.process.poll() is None:
