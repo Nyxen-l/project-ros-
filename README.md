@@ -36,7 +36,7 @@ python -m rose --chat
 python -m unittest discover -v
 ```
 
-**API Brain:** set `OPENAI_API_KEY` before starting the launcher, or enter it in the masked field for a single launch. **Local AI:** install Ollama, download a model (for example `ollama pull qwen2.5:3b`), start Ollama, then select Local AI in the launcher. The default local endpoint is `http://127.0.0.1:11434`; local mode is restricted to loopback addresses and does not use the OpenAI API key. The default local model is `qwen2.5:3b`.
+**API Brain:** set `OPENAI_API_KEY` before starting the launcher, or enter it in the masked field for a single launch. **Local AI:** install [Ollama for Windows](https://ollama.com/download/windows), run `ollama pull qwen2.5:3b`, then choose **Local AI — Ollama** under **General & AI** in the ROSE launcher. Set the model to `qwen2.5:3b` and keep the local URL at `http://127.0.0.1:11434`. See the [step-by-step Windows Local AI guide](INSTRUCTION_MANUAL.md#set-up-local-ai-with-ollama-windows) for installation, connection, and troubleshooting.
 
 ## Connector scope
 
