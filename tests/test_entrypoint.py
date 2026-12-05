@@ -1,5 +1,6 @@
 """Tests for the ROSE bootstrap and launcher preferences."""
 import io
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -10,7 +11,9 @@ from rose import __version__
 from rose.core.assistant import AssistantSession
 from rose.core.providers import ChatMessage, ChatResponse, ProviderError
 from rose.__main__ import main, run_chat
-from rose.ui.launcher import load_launcher_settings, save_launcher_settings
+from rose.ui.launcher import (
+    load_launcher_settings, save_launcher_settings, start_desktop_process,
+)
 
 
 class FakeProvider:
@@ -76,6 +79,14 @@ class EntrypointTests(unittest.TestCase):
         self.assertIn("ROSE: Recovered.", output)
         self.assertFalse(any("private provider detail" in line for line in output))
 
+    def test_desktop_reads_one_launch_key_from_stdin_not_environment(self):
+        with patch.dict(os.environ, {"ROSE_API_KEY_STDIN": "1"}, clear=False):
+            with patch("sys.stdin", io.StringIO("pipe-secret\\n")):
+                with patch("rose.ui.desktop.launch_desktop", return_value=0) as launch:
+                    self.assertEqual(main(["--desktop"]), 0)
+        launch.assert_called_once_with(api_key="pipe-secret")
+        self.assertNotIn("ROSE_API_KEY_STDIN", os.environ)
+
     def test_empty_input_is_ignored_and_eof_closes_cleanly(self):
         session, output = AssistantSession(FakeProvider()), []
         prompts = iter(["   ", ""])
@@ -92,6 +103,46 @@ class EntrypointTests(unittest.TestCase):
 
 
 class LauncherSettingsTests(unittest.TestCase):
+    def test_launcher_sends_entered_key_over_stdin_not_child_environment(self):
+        class FakePipe:
+            def __init__(self):
+                self.value = ""
+                self.closed = False
+            def write(self, value):
+                self.value += value
+            def flush(self):
+                pass
+            def close(self):
+                self.closed = True
+
+        class FakeProcess:
+            def __init__(self):
+                self.stdin = FakePipe()
+                self.terminated = False
+            def terminate(self):
+                self.terminated = True
+
+        process = FakeProcess()
+        captured = {}
+        def fake_popen(command, **kwargs):
+            captured["command"] = command
+            captured.update(kwargs)
+            return process
+
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "parent-key"}, clear=False):
+            result = start_desktop_process(
+                ".", "gpt-4o-mini", "typed-secret", popen_factory=fake_popen
+            )
+        self.assertIs(result, process)
+        self.assertEqual(process.stdin.value, "typed-secret\\n")
+        self.assertTrue(process.stdin.closed)
+        self.assertEqual(captured["stdin"], __import__("subprocess").PIPE)
+        self.assertTrue(captured["text"])
+        self.assertEqual(captured["env"]["ROSE_API_KEY_STDIN"], "1")
+        self.assertNotIn("OPENAI_API_KEY", captured["env"])
+        self.assertNotIn("typed-secret", repr(captured["env"]))
+
+
     def test_launcher_preferences_round_trip_without_credentials(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "launcher_settings.toml"
