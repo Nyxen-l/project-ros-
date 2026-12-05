@@ -40,7 +40,7 @@ The desktop opens without an API key, but chat requests need `OPENAI_API_KEY`. Y
 
 ## Connector scope
 
-The connector package provides MCP stdio and HTTPS Streamable HTTP transports, configured direct REST endpoints, tool discovery, and an explicit permission manager. It does not yet provide prebuilt Gmail/Discord/GitHub adapters, OAuth setup, HUD controls, or automatic AI tool calling. See [INSTRUCTION_MANUAL.md](INSTRUCTION_MANUAL.md) for details.
+The connector package provides MCP stdio and HTTPS Streamable HTTP transports, configured direct REST endpoints, tool discovery, and an explicit permission manager. The launcher now includes a Connectors tab for saving, enabling, disabling, and removing non-secret MCP server definitions in `connectors.json`. The launcher does not automatically start configured servers; runtime connection and tool execution remain explicit Python API operations. Prebuilt Gmail/Discord/GitHub adapters, OAuth setup, and automatic AI tool calling are not included yet. See [INSTRUCTION_MANUAL.md](INSTRUCTION_MANUAL.md) for details.
 
 ## Current limitations
 
