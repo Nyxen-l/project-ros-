@@ -39,6 +39,44 @@ def save_launcher_settings(model: str, path: str | Path | None = None) -> None:
     )
 
 
+def start_desktop_process(
+    root_dir: str | Path,
+    model: str,
+    api_key: str = "",
+    *,
+    popen_factory=subprocess.Popen,
+) -> subprocess.Popen:
+    """Start the HUD, sending a one-launch key over stdin instead of its environment."""
+    env = os.environ.copy()
+    env["OPENAI_MODEL"] = model.strip()
+    env.pop("ROSE_API_KEY_STDIN", None)
+    command = [sys.executable, "-m", "rose", "--desktop"]
+    entered_key = api_key.strip()
+    if not entered_key:
+        return popen_factory(command, cwd=root_dir, env=env)
+
+    # Do not expose a key typed into the launcher through the child process
+    # environment, where it could be inherited by unrelated subprocesses.
+    env.pop("OPENAI_API_KEY", None)
+    env["ROSE_API_KEY_STDIN"] = "1"
+    process = popen_factory(
+        command, cwd=root_dir, env=env, stdin=subprocess.PIPE,
+        text=True, encoding="utf-8",
+    )
+    if process.stdin is None:
+        process.terminate()
+        raise OSError("Could not open a private credential pipe for ROSE.")
+    try:
+        process.stdin.write(entered_key + "\\n")
+        process.stdin.flush()
+    except OSError:
+        process.terminate()
+        raise
+    finally:
+        process.stdin.close()
+    return process
+
+
 def launch_launcher() -> int:
     """Show the ROSE launcher. PyQt6 remains an optional dependency."""
     try:
@@ -217,17 +255,11 @@ def launch_launcher() -> int:
                 return
             if not self.save_settings():
                 return
-            env = os.environ.copy()
-            env["OPENAI_MODEL"] = self.model.text().strip()
-            entered_key = self.api_key.text().strip()
-            if entered_key:
-                env["OPENAI_API_KEY"] = entered_key
+            entered_key = self.api_key.text()
             self.api_key.clear()
             try:
-                self.process = subprocess.Popen(
-                    [sys.executable, "-m", "rose", "--desktop"],
-                    cwd=self.root_dir,
-                    env=env,
+                self.process = start_desktop_process(
+                    self.root_dir, self.model.text(), entered_key
                 )
                 self.status.setText("ROSE DESKTOP STARTED")
             except OSError as error:
