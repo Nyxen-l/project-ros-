@@ -2,6 +2,7 @@
 
 ## 2026-12-05
 
+- Fixed a launcher control-flow bug where successful settings saves returned no success value, preventing the Launch ROSE action from continuing.
 - Routed desktop character events through a queued Qt signal so assistant-worker events update character state on the UI thread rather than mutating UI-owned animation state directly.
 - Kept the character engine toolkit-neutral by adding an optional event-dispatch callback; synchronous dispatch remains the default outside the Qt HUD.
 - Added a regression test proving a custom dispatcher can defer character-state mutation until the event is delivered.
