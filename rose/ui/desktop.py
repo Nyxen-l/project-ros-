@@ -31,12 +31,31 @@ def launch_desktop(
             'The ROSE desktop HUD needs PyQt6. Install it with '
             'python -m pip install -e ".[desktop]".'
         )
-    from PyQt6.QtCore import QObject, QThread, QTimer, Qt, pyqtSignal
+    from PyQt6.QtCore import QObject, QStandardPaths, QThread, QTimer, Qt, pyqtSignal
     from PyQt6.QtGui import QFont
     from PyQt6.QtWidgets import (
         QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-        QPushButton, QTextBrowser, QVBoxLayout, QWidget,
+        QMessageBox, QPushButton, QTextBrowser, QVBoxLayout, QWidget,
     )
+
+    from rose.ui.instance import acquire_instance_lock
+
+    app = QApplication.instance() or QApplication([] if argv is None else list(argv))
+    app.setApplicationName("Project ROSE")
+    data_directory = QStandardPaths.writableLocation(
+        QStandardPaths.StandardLocation.AppDataLocation
+    )
+    if not data_directory:
+        QMessageBox.critical(None, "ROSE startup failed", "Could not locate the user application-data folder.")
+        return 2
+    try:
+        instance_lock = acquire_instance_lock(data_directory)
+    except (OSError, RuntimeError):
+        QMessageBox.critical(None, "ROSE startup failed", "Could not create the desktop instance lock.")
+        return 2
+    if instance_lock is None:
+        QMessageBox.information(None, "ROSE is already running", "The ROSE desktop HUD is already open.")
+        return 3
 
     class ChatWorker(QThread):
         succeeded = pyqtSignal(str)
@@ -238,9 +257,10 @@ def launch_desktop(
             self.character.close()
             event.accept()
 
-    app = QApplication.instance() or QApplication([] if argv is None else list(argv))
-    app.setApplicationName("Project ROSE")
     app.setFont(QFont("Segoe UI", 10))
     window = RoseWindow()
     window.show()
-    return app.exec()
+    try:
+        return app.exec()
+    finally:
+        instance_lock.unlock()
