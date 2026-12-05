@@ -366,10 +366,17 @@ def launch_launcher() -> int:
             if not self.save_settings():
                 return
             env = os.environ.copy()
+            env["ROSE_BRAIN_PROVIDER"] = self.brain_provider.currentData()
             env["OPENAI_MODEL"] = self.model.text().strip()
+            env["OLLAMA_MODEL"] = self.local_model.text().strip()
+            env["OLLAMA_BASE_URL"] = self.local_url.text().strip()
             entered_key = self.api_key.text().strip()
-            if entered_key:
-                env["OPENAI_API_KEY"] = entered_key
+            if env["ROSE_BRAIN_PROVIDER"] == "api":
+                if entered_key:
+                    env["OPENAI_API_KEY"] = entered_key
+            else:
+                # Local mode must not inherit or pass an online API credential.
+                env.pop("OPENAI_API_KEY", None)
             self.api_key.clear()
             try:
                 self.process = subprocess.Popen(
