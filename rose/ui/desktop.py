@@ -28,7 +28,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             'The ROSE desktop HUD needs PyQt6. Install it with '
             'python -m pip install -e ".[desktop]".'
         )
-    from PyQt6.QtCore import QThread, QTimer, Qt, pyqtSignal
+    from PyQt6.QtCore import QObject, QThread, QTimer, Qt, pyqtSignal
     from PyQt6.QtGui import QFont
     from PyQt6.QtWidgets import (
         QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
@@ -49,6 +49,10 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             except Exception:
                 self.failed.emit("Something went wrong while processing that request.")
 
+    class CharacterEventBridge(QObject):
+        """Deliver backend events to the character on the Qt UI thread."""
+        event_received = pyqtSignal(object)
+
     class RoseWindow(QMainWindow):
         def __init__(self):
             super().__init__()
@@ -56,7 +60,15 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.resize(1120, 760)
             self.setMinimumSize(900, 620)
             self.bus = EventBus()
-            self.character = CharacterController(self.bus)
+            self.event_bridge = CharacterEventBridge(self)
+            self.character = CharacterController(
+                self.bus,
+                event_dispatcher=self.event_bridge.event_received.emit,
+            )
+            self.event_bridge.event_received.connect(
+                self.character.handle_event,
+                Qt.ConnectionType.QueuedConnection,
+            )
             self.config = load_character_config()
             self.worker = None
             self.farewell_started = False

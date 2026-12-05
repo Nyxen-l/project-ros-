@@ -209,6 +209,7 @@ def launch_launcher() -> int:
                 else ("API key detected in environment" if os.environ.get("OPENAI_API_KEY")
                       else "No API key detected — chat will need one")
             )
+            return True
 
         def launch_rose(self):
             if self.process is not None and self.process.poll() is None:
