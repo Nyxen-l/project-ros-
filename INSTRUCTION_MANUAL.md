@@ -5,7 +5,7 @@
 - Windows 10/11 (other desktop platforms may work)
 - Python 3.11 or newer
 - PyQt6 desktop extra
-- Internet access for package installation and hosted AI requests
+- Internet access for package/model downloads; hosted AI requests need internet, while an already-downloaded local model can chat offline
 
 ## 2. Install and launch
 
@@ -30,12 +30,12 @@ Direct modes remain available: `python -m rose --desktop` for the HUD and `pytho
 ## 3. Settings and credentials
 
 The launcher stores non-secret preferences in:
-- `launcher_settings.toml` — selected AI model.
+- `launcher_settings.toml` — selected brain provider (API or local), API model, local model, and local Ollama URL.
 - `character_config.toml` — character visibility and animation settings.
 
 The API key field is masked. A key entered there is passed to the launched ROSE desktop process through its environment and is cleared from the field after launch. It is never saved to disk. Alternatively, set `OPENAI_API_KEY` in the environment before starting the launcher. The launcher does not read or write a `.env` file.
 
-The selected model is passed as `OPENAI_MODEL` to the desktop process. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
+The selected API model is passed as `OPENAI_MODEL`; the local model and URL are passed as `OLLAMA_MODEL` and `OLLAMA_BASE_URL`. Check the provider's current pricing and usage limits before sending hosted API requests; API usage may incur charges. For Local AI, follow the Windows Ollama walkthrough below.
 
 ## 4. Connectors (new)
 
