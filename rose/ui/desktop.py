@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from rose.core.assistant import AssistantSession
 from rose.core.events import AssistantEvent, AssistantEventType, EventBus
 from rose.core.providers import ProviderError
-from rose.providers.openai import OpenAIChatProvider
+from rose.providers.factory import create_provider_from_env
 from rose.character.character_controller import CharacterController
 from rose.character.character_states import CharacterState
 from rose.character.config import load_character_config
@@ -19,7 +19,7 @@ SYSTEM_PROMPT = (
 
 class _UnavailableProvider:
     def complete(self, messages):
-        raise ProviderError("OPENAI_API_KEY is not configured.")
+        raise ProviderError("The selected AI brain is not configured or available.")
 
 def launch_desktop(argv: Sequence[str] | None = None) -> int:
     """Launch the optional PyQt6 chat-and-character HUD."""
@@ -45,7 +45,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             try:
                 self.succeeded.emit(self.session.send(self.prompt).content)
             except ProviderError:
-                self.failed.emit("I couldn't reach the AI provider. Check your connection and OPENAI_API_KEY.")
+                self.failed.emit("I couldn't reach the selected AI brain. Check its settings and make sure the provider is running.")
             except Exception:
                 self.failed.emit("Something went wrong while processing that request.")
 
@@ -61,7 +61,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.worker = None
             self.farewell_started = False
             try:
-                provider = OpenAIChatProvider.from_env()
+                provider = create_provider_from_env()
                 self.provider_ready = True
             except ProviderError:
                 provider = _UnavailableProvider()
@@ -81,7 +81,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             header.addWidget(brand)
             header.addWidget(subtitle)
             header.addStretch(1)
-            self.connection = QLabel("AI PROVIDER READY" if self.provider_ready else "API KEY REQUIRED")
+            self.connection = QLabel("AI BRAIN READY" if self.provider_ready else "AI BRAIN NOT READY")
             self.connection.setObjectName("status")
             header.addWidget(self.connection)
             outer.addLayout(header)

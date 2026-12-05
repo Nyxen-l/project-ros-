@@ -50,7 +50,7 @@ class EntrypointTests(unittest.TestCase):
     def test_chat_uses_configured_provider_and_conversation_session(self):
         provider, output = FakeProvider(), []
         prompts = iter(["  Hello ROSE  ", "/quit"])
-        with patch("rose.__main__.OpenAIChatProvider.from_env", return_value=provider):
+        with patch("rose.__main__.create_provider_from_env", return_value=provider):
             result = main(["--chat"], input_fn=lambda prompt: next(prompts),
                           output_fn=output.append, error_fn=output.append)
         self.assertEqual(result, 0)
@@ -61,7 +61,7 @@ class EntrypointTests(unittest.TestCase):
 
     def test_missing_provider_configuration_fails_without_entering_chat(self):
         errors = []
-        with patch("rose.__main__.OpenAIChatProvider.from_env",
+        with patch("rose.__main__.create_provider_from_env",
                    side_effect=ProviderError("OPENAI_API_KEY is not configured.")):
             result = main(["--chat"], error_fn=errors.append)
         self.assertEqual(result, 2)
@@ -95,8 +95,20 @@ class LauncherSettingsTests(unittest.TestCase):
     def test_launcher_preferences_round_trip_without_credentials(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "launcher_settings.toml"
-            save_launcher_settings("gpt-4o", path)
-            self.assertEqual(load_launcher_settings(path), {"model": "gpt-4o"})
+            save_launcher_settings(
+                "gpt-4o", path, brain_provider="local",
+                local_model="llama3.2:3b",
+                local_base_url="http://127.0.0.1:11434",
+            )
+            self.assertEqual(
+                load_launcher_settings(path),
+                {
+                    "brain_provider": "local",
+                    "model": "gpt-4o",
+                    "local_model": "llama3.2:3b",
+                    "local_base_url": "http://127.0.0.1:11434",
+                },
+            )
             self.assertNotIn("API_KEY", path.read_text(encoding="utf-8"))
 
     def test_invalid_model_is_rejected(self):
