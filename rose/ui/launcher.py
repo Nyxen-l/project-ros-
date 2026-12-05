@@ -332,7 +332,12 @@ def launch_launcher() -> int:
 
         def save_settings(self) -> bool:
             try:
-                save_launcher_settings(self.model.text())
+                save_launcher_settings(
+                    self.model.text(),
+                    brain_provider=self.brain_provider.currentData(),
+                    local_model=self.local_model.text(),
+                    local_base_url=self.local_url.text(),
+                )
                 config = (
                     f"enabled = {str(self.character_enabled.isChecked()).lower()}\n"
                     f'quality = "{self.quality.currentText()}"\n'
