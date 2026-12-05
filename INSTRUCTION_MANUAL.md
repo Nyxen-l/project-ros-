@@ -11,12 +11,12 @@
 
 From the repository folder in PowerShell:
 
-\`\`\`powershell
+```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[desktop]"
+python -m pip install -e ".[desktop,mcp]"
 python -m rose --launcher
-\`\`\`
+```
 
 The launcher is the recommended entry point. It provides:
 - **Launch ROSE** to start the animated chat HUD in a separate process.
@@ -25,32 +25,51 @@ The launcher is the recommended entry point. It provides:
 - **Save settings** to persist preferences.
 - **Open config folder** to open the project folder containing the settings files.
 
-Direct modes remain available: \`python -m rose --desktop\` for the HUD and \`python -m rose --chat\` for terminal chat.
+Direct modes remain available: `python -m rose --desktop` for the HUD and `python -m rose --chat` for terminal chat.
 
 ## 3. Settings and credentials
 
 The launcher stores non-secret preferences in:
-- \`launcher_settings.toml\` — selected AI model.
-- \`character_config.toml\` — character visibility and animation settings.
+- `launcher_settings.toml` — selected AI model.
+- `character_config.toml` — character visibility and animation settings.
 
-The API key field is masked. A key entered there is passed to the launched ROSE desktop process through its environment and is cleared from the field after launch. It is never saved to disk. Alternatively, set \`OPENAI_API_KEY\` in the environment before starting the launcher. The launcher does not read or write a \`.env\` file.
+The API key field is masked. A key entered there is passed to the launched ROSE desktop process through its environment and is cleared from the field after launch. It is never saved to disk. Alternatively, set `OPENAI_API_KEY` in the environment before starting the launcher. The launcher does not read or write a `.env` file.
 
-The selected model is passed as \`OPENAI_MODEL\` to the desktop process. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
+The selected model is passed as `OPENAI_MODEL` to the desktop process. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
 
-## 4. Tests
+## 4. Connectors (new)
+
+ROSE now has an optional connector foundation. MCP (Model Context Protocol) support is provided through the official Python MCP SDK and is installed separately:
+
+```powershell
+python -m pip install -e ".[mcp]"
+```
+
+The connector layer supports:
+- **Local MCP servers over stdio** — configured with an explicit executable and argument list.
+- **Remote MCP servers over Streamable HTTP** — HTTPS is required.
+- **Tool discovery** — ROSE can inspect the tools a server offers without granting permission to run them.
+- **Explicit tool approval** — each tool must be allowlisted with a risk classification before it can execute.
+- **Safety policy** — read-only tools may run; reversible tools require explicit confirmation; destructive and unknown-risk tools are blocked.
+
+The Python API is available from `rose.connectors`. Use `MCPServerConfig` to describe a server, enter its connection context with `connect_mcp_stdio` or `connect_mcp_http`, then attach the yielded MCP session to a `ConnectorManager`. Keep server commands, URLs, credentials, and headers under the user's control. Never put access tokens in source control.
+
+This release provides the connector runtime and permission layer. It does **not yet** add a connector-management screen to the HUD, automatic OAuth flows, prebuilt Gmail/Discord/GitHub API adapters, or automatic tool calling by the AI model. Those integrations should be added incrementally on top of this boundary.
+
+## 5. Tests
 
 Run the test suite:
 
-\`\`\`powershell
+```powershell
 python -m unittest discover -v
-\`\`\`
+```
 
-Tests use mocked providers and do not make live API requests.
+Tests use mocked providers and connector sessions; they do not make live API requests.
 
-## 5. Current limitations
+## 6. Current limitations
 
 Microphone capture, speech recognition, TTS playback, persistent chat storage, and computer-action execution are not implemented. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
 
-## 6. Safety
+## 7. Safety
 
 Keep API keys private. Do not commit credentials, webhook URLs, or personal information. ROSE does not execute computer actions in the current release.
