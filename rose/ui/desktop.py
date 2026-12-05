@@ -45,7 +45,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             try:
                 self.succeeded.emit(self.session.send(self.prompt).content)
             except ProviderError:
-                self.failed.emit("I couldn't reach the AI provider. Check your connection and OPENAI_API_KEY.")
+                self.failed.emit("I couldn't reach the selected AI brain. Check its settings and make sure the provider is running.")
             except Exception:
                 self.failed.emit("Something went wrong while processing that request.")
 
