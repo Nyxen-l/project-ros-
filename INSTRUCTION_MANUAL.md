@@ -42,7 +42,7 @@ The selected model is passed as `OPENAI_MODEL` to the desktop process. Check the
 ROSE now has an optional connector foundation. MCP (Model Context Protocol) support is provided through the official Python MCP SDK and is installed separately:
 
 ```powershell
-python -m pip install -e ".[mcp]"
+python -m pip install -e ".[mcp,connectors]"
 ```
 
 The connector layer supports:
@@ -52,9 +52,9 @@ The connector layer supports:
 - **Explicit tool approval** — each tool must be allowlisted with a risk classification before it can execute.
 - **Safety policy** — read-only tools may run; reversible tools require explicit confirmation; destructive and unknown-risk tools are blocked.
 
-The Python API is available from `rose.connectors`. Use `MCPServerConfig` to describe a server, enter its connection context with `connect_mcp_stdio` or `connect_mcp_http`, then attach the yielded MCP session to a `ConnectorManager`. Keep server commands, URLs, credentials, and headers under the user's control. Never put access tokens in source control.
+The Python API is available from `rose.connectors`. Use `MCPServerConfig` to describe an MCP server, enter its connection context with `connect_mcp_stdio` or `connect_mcp_http`, then attach the yielded MCP session to a `ConnectorManager`. For direct REST APIs, configure fixed `DirectAPIEndpoint` entries and wrap a `DirectAPIConnector` with the same manager. The optional `connectors` extra installs HTTPX. Keep server commands, URLs, credentials, and headers under the user's control. Never put access tokens in source control.
 
-This release provides the connector runtime and permission layer. It does **not yet** add a connector-management screen to the HUD, automatic OAuth flows, prebuilt Gmail/Discord/GitHub API adapters, or automatic tool calling by the AI model. Those integrations should be added incrementally on top of this boundary.
+This release provides the MCP runtime, a configured direct REST adapter, and the permission layer. It does **not yet** add a connector-management screen to the HUD, automatic OAuth flows, prebuilt Gmail/Discord/GitHub service adapters, or automatic tool calling by the AI model. Those integrations should be added incrementally on top of this boundary.
 
 ## 5. Tests
 
