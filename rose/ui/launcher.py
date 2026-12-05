@@ -272,6 +272,17 @@ def launch_launcher() -> int:
             self.poller.timeout.connect(self.refresh_process_status)
             self.poller.start(1000)
 
+        def update_brain_fields(self):
+            use_api = self.brain_provider.currentData() == "api"
+            self.model.setEnabled(use_api)
+            self.api_key.setEnabled(use_api)
+            self.local_model.setEnabled(not use_api)
+            self.local_url.setEnabled(not use_api)
+            self.api_status.setText(
+                "API key detected in environment" if os.environ.get("OPENAI_API_KEY")
+                else "API key required for API Brain"
+            )
+
         def refresh_connector_list(self):
             self.connector_list.blockSignals(True)
             self.connector_list.clear()
