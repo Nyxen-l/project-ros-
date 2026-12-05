@@ -5,7 +5,9 @@
 - Added optional MCP client transports for local stdio and remote Streamable HTTP, plus a configured direct REST API adapter.
 - Added a connector manager that separates server discovery from tool approval and enforces ROSE's action-risk policy before tool execution.
 - Added explicit per-tool allowlisting; unapproved and unknown-risk tools are blocked, reversible actions require confirmation, and destructive actions remain blocked.
-- Added connector configuration validation and automated tests for permissions and lifecycle behavior.
+- Added persistent connector definitions and a Connectors tab in the launcher to add, enable, disable, and remove local stdio and remote HTTPS server configurations.
+- Connector definitions contain no credentials and do not launch servers automatically.
+- Added automated tests for configuration validation, persistence, permissions, and lifecycle behavior.
 
 ## 2026-12-05
 
