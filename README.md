@@ -24,7 +24,7 @@ These are project goals. A feature should only be considered complete once it ha
 - Environment variables for API credentials
 - Separate modules for assistant logic, voice, and interface
 
-The current package uses only the Python standard library at runtime. The first OpenAI adapter uses `urllib`; UI and voice dependencies will be added when those components are implemented.
+The core package uses only the Python standard library at runtime. The optional desktop extra installs PyQt6 for the desktop HUD; the OpenAI adapter uses `urllib`.
 
 ## Quick start
 
@@ -36,15 +36,19 @@ py -3.11 -m venv .venv
 python -m pip install -e .
 python -m rose --version
 python -m unittest discover -v
+
+# Optional desktop HUD (installs PyQt6)
+python -m pip install -e ".[desktop]"
+python -m rose --desktop
 ```
 
 For an opt-in text conversation in the terminal, configure `OPENAI_API_KEY` in the same PowerShell session and run `python -m rose --chat`. This sends live API requests and may incur usage charges. Terminal chat does not execute computer actions.
 
-The current `python -m rose` command is a bootstrap smoke check. It confirms that the package can start, then reports that the desktop HUD is not implemented yet. It does not launch a finished assistant.
+`python -m rose` runs a bootstrap check. `python -m rose --desktop` launches the optional PyQt6 chat HUD and its original animated vector character. The desktop can open without an API key, but sending requests requires `OPENAI_API_KEY`.
 
 ## Project status
 
-**In development.** The repository has an installable Python package, a bootstrap entry point, a conservative action-policy helper, provider-neutral chat message/response types, an `AIProvider` contract, an in-memory `AssistantSession` with a configurable history limit (20 completed turns by default), and an OpenAI Chat Completions adapter with mocked unit tests. The opt-in `python -m rose --chat` command wires the OpenAI adapter into `AssistantSession` for text-only terminal conversations; it is not a desktop UI. No desktop HUD, voice features, persistent chat storage, or system-action executor is implemented yet.
+**In development.** The repository has an installable Python package, a bootstrap entry point, a conservative action-policy helper, provider-neutral chat message/response types, an `AIProvider` contract, an in-memory `AssistantSession` with a configurable history limit (20 completed turns by default), and an OpenAI Chat Completions adapter with mocked unit tests. The opt-in `python -m rose --chat` command wires the OpenAI adapter into `AssistantSession` for text-only terminal conversations; it is not a desktop UI. The optional PyQt6 desktop HUD now includes an original animated vector character driven by the real assistant event bus. Microphone capture, speech recognition, TTS playback, persistent chat storage, and a system-action executor are not implemented yet.
 
 ## Documentation
 
@@ -55,6 +59,7 @@ The current `python -m rose` command is a bootstrap smoke check. It confirms tha
 ```text
 project-rose/
 ├── .env.example
+├── character_config.toml
 ├── .gitignore
 ├── CHANGELOG.md
 ├── INSTRUCTION_MANUAL.md
@@ -63,6 +68,11 @@ project-rose/
 ├── rose/
 │   ├── __init__.py
 │   ├── __main__.py
+│   ├── character/
+│   │   ├── qt_widget.py
+│   │   └── ...
+│   ├── ui/
+│   │   └── desktop.py
 │   ├── core/
 │   │   ├── __init__.py
 │   │   ├── assistant.py
@@ -84,7 +94,7 @@ project-rose/
 
 The first event-driven character-engine foundation lives in `rose/character/`. It includes canonical states, expression identifiers, smooth transition calculations, a toolkit-neutral render-frame model, validated settings, and a TTS-amplitude mouth synchronizer. `AssistantSession` publishes actual request lifecycle events through an optional `EventBus`, allowing the character controller to react to request start, thinking, response-ready, and failure events.
 
-This is the backend foundation only. The repository still has no desktop HUD, microphone capture, TTS playback engine, or character art/animation assets; therefore it does not yet display a moving character or perform live audio synchronization. `character_config.toml` is a starter template and is not yet loaded by a desktop settings UI. No new runtime dependencies were added.
+The optional PyQt6 desktop HUD now renders an original animated vector character directly from this controller: idle breathing, natural blinking, listening/thinking expressions, state indicators, and mouth movement when real TTS amplitude events arrive. The reference Reddit post is treated only as visual inspiration; its creator labels the model as for sale/commissions, so its artwork/model files are not copied or bundled. `character_config.toml` is loaded by the HUD. Microphone capture, speech recognition, and a TTS playback source are still follow-up work; without a real TTS source, the mouth correctly stays still.
 
 ## Security
 

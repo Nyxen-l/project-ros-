@@ -14,3 +14,6 @@ rose = "rose.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["rose*"]
+
+[project.optional-dependencies]
+desktop = ["PyQt6>=6.6,<7"]

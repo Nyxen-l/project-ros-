@@ -24,7 +24,7 @@ The current baseline is:
 - Python 3.11 or newer (64-bit recommended)
 - Internet access when installing the build backend or using the OpenAI provider
 
-A microphone, speakers, PyQt6, and provider credentials will be needed only when the related features are implemented or used.
+PyQt6 is required for the optional desktop HUD. Install it through the desktop extra below. Microphone and speaker support are not implemented yet.
 
 ## 3. First-time setup
 
@@ -49,6 +49,12 @@ From the repository folder in PowerShell:
 
    ```powershell
    python -m pip install -e .
+
+   For the desktop HUD, install the optional PyQt6 extra:
+
+   ```powershell
+   python -m pip install -e ".[desktop]"
+   ```
    ```
 
    The build backend is declared in `pyproject.toml`. If it is not already installed, pip may need internet access to download it.
@@ -65,7 +71,7 @@ From the repository folder in PowerShell:
    python -m rose
    ```
 
-   It prints a status message and exits. It does **not** launch a desktop HUD.
+   It prints a status message and exits. To launch the desktop HUD, use `python -m rose --desktop` after installing the desktop extra.
 
 9. (Optional) Start the text-only terminal chat after configuring `OPENAI_API_KEY` in this same PowerShell session:
 
@@ -142,11 +148,12 @@ The `.env.example` file is a template only. When configuring credentials:
 
 ## 5. Running and testing
 
-The current runnable commands include a bootstrap check and an opt-in terminal chat:
+The current runnable commands include a bootstrap check, an opt-in terminal chat, and the optional desktop HUD:
 
 - `python -m rose --version` prints the package version.
 - `python -m rose` confirms that the package entry point runs and clearly reports that the HUD is not implemented.
 - `python -m rose --chat` starts an opt-in text-only terminal conversation using `OPENAI_API_KEY`, `OpenAIChatProvider`, and `AssistantSession`. Enter `/exit` or `/quit` to close it. Provider failures are reported without displaying raw exception details. This mode does not execute system actions.
+- `python -m rose --desktop` launches the PyQt6 chat HUD and animated ROSE character. Install the optional dependency first with `python -m pip install -e ".[desktop]"`. If no API key is configured, the HUD still opens but AI requests show a safe setup message.
 - `python -m unittest discover -v` runs the standard-library unit tests, including mocked provider, assistant-session, and terminal-entrypoint tests.
 
 The `AssistantSession` can be used from Python code to coordinate text conversations through a configured provider, but there is not yet a chat window, voice pipeline, assistant tool executor, or Windows desktop launcher. Do not treat the bootstrap message or the provider/session foundation alone as a completed application.
@@ -180,11 +187,11 @@ frame = renderer.render()  # consumed later by the HUD on its UI thread
 character.close()
 ```
 
-The amplitude event must come from the actual TTS playback pipeline. The synchronizer does not capture a microphone, play audio, or invent speech activity. It clamps amplitude samples, applies a noise gate and smoothing, and returns a mouth-open value only while TTS is marked active. A future audio integration should publish `TTS_STARTED`, amplitude samples as `TTS_AUDIO_LEVEL`, and `TTS_FINISHED`; interruption should publish `USER_INTERRUPTED`.
+The amplitude event must come from the actual TTS playback pipeline. The synchronizer does not capture a microphone, play audio, or invent speech activity. The current desktop HUD does not yet include microphone/STT or TTS playback; the character therefore keeps its mouth closed until a real TTS integration publishes amplitude samples. It clamps amplitude samples, applies a noise gate and smoothing, and returns a mouth-open value only while TTS is marked active. A future audio integration should publish `TTS_STARTED`, amplitude samples as `TTS_AUDIO_LEVEL`, and `TTS_FINISHED`; interruption should publish `USER_INTERRUPTED`.
 
 The assistant session publishes `REQUEST_RECEIVED`, `THINKING`, and either `RESPONSE_READY` or `REQUEST_FAILED`. Each request lifecycle event carries a request ID so late events from an older request do not overwrite the state of a newer request. The event bus isolates observer exceptions so an animation/UI failure cannot break the AI request.
 
-`CharacterRenderer` currently returns a toolkit-neutral `CharacterFrame` data object. It is not a PyQt6 widget and does not draw character artwork. `character_config.toml` documents starter settings; a settings loader and desktop controls will be added with the HUD.
+`CharacterRenderer` remains the toolkit-neutral frame contract. `RoseCharacterWidget` in `rose/character/qt_widget.py` is the optional PyQt6 renderer: it draws an original vector character and animates breathing, blinking, gaze, and controller-driven expressions. The desktop window uses a worker thread for provider requests so the UI stays responsive. `character_config.toml` is loaded by the HUD. The linked Live2D reference is only a style reference; its post is marked for sale/commissions, so its model files and artwork are not redistributed or copied.
 
 ## 6. Current and planned components
 
@@ -199,7 +206,7 @@ The assistant session publishes `REQUEST_RECEIVED`, `THINKING`, and either `RESP
 | Character engine foundation | Initial implementation | Event-driven state controller, transition model, renderer frame contract, settings model, and TTS amplitude mapping; no visible HUD or audio device integration yet |
 | Additional providers | Planned | Adds local or hosted adapters through the same interface |
 | Voice | Planned | Handles speech input and spoken output |
-| Interface | Planned | Displays the desktop HUD and settings |
+| Interface | Initial implementation | Optional PyQt6 chat HUD with an original animated vector character; advanced voice controls and settings editor remain planned |
 | Launcher | Planned | Starts the application on Windows |
 
 The safety policy is a decision helper only; it does not execute or enforce system actions by itself. The assistant session handles text conversation only and does not invoke system actions or tools.
@@ -251,8 +258,8 @@ Voice support is planned but not implemented. When it is added, test text mode f
 
 1. [x] Set up the Python package and application bootstrap entry point.
 2. [x] Build the assistant core and connect provider implementations (provider contract, OpenAI adapter, bounded in-memory conversation session, and opt-in terminal chat path are implemented; desktop HUD integration remains).
-3. [ ] Create the PyQt6 desktop HUD with the ROSE character renderer and dark red/blue styling.
-4. [ ] Add microphone capture and spoken responses, publishing real audio/TTS events to the character engine.
+3. [x] Create the first PyQt6 desktop HUD with the original animated vector character and dark red/blue styling.
+4. [ ] Add microphone capture, speech recognition, and spoken responses, publishing real audio/TTS events to the character engine.
 5. [ ] Add character art/animation assets, settings loading, logs, and a Windows launcher.
 6. [ ] Test the integrated features and document a stable release.
 
