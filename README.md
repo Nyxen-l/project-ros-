@@ -80,6 +80,12 @@ project-rose/
     └── test_safety.py
 ```
 
+## Character engine foundation
+
+The first event-driven character-engine foundation lives in `rose/character/`. It includes canonical states, expression identifiers, smooth transition calculations, a toolkit-neutral render-frame model, validated settings, and a TTS-amplitude mouth synchronizer. `AssistantSession` publishes actual request lifecycle events through an optional `EventBus`, allowing the character controller to react to request start, thinking, response-ready, and failure events.
+
+This is the backend foundation only. The repository still has no desktop HUD, microphone capture, TTS playback engine, or character art/animation assets; therefore it does not yet display a moving character or perform live audio synchronization. `character_config.toml` is a starter template and is not yet loaded by a desktop settings UI. No new runtime dependencies were added.
+
 ## Security
 
 - Keep API keys in environment variables or a local secret store.
