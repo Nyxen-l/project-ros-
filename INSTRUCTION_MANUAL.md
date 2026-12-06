@@ -18,7 +18,7 @@ python -m pip install -e ".[desktop]"
 python -m rose --launcher
 \`\`\`
 
-The launcher is the recommended entry point. It provides:
+The launcher is the recommended entry point. Saving valid settings now returns success to the launch flow, so **Launch ROSE** proceeds to start the desktop HUD after saving. It provides:
 - **Launch ROSE** to start the animated chat HUD in a separate process.
 - **General & AI** to select the OpenAI model and optionally enter an API key.
 - **Character** to enable/disable the character and adjust animation quality, scale, position, voice-sync preference, and animation intensity.
