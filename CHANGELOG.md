@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-06
+
+- Fixed the launcher settings-save result so a successful save returns `True`; this allows the Launch ROSE button to continue starting the desktop HUD instead of stopping after saving settings.
+
 ## 2026-12-05
 
 - Added a dedicated PyQt6 ROSE Launcher with General & AI and Character settings tabs.
