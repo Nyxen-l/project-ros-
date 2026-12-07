@@ -184,7 +184,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
                 '<div><b>ROSE</b><br>New conversation started. I am ready when you are.</div>'
             )
             self.input.clear()
-            self.character.set_state(CharacterState.IDLE)
+            self.bus.publish(AssistantEvent(AssistantEventType.USER_INTERRUPTED))
 
         def send_message(self):
             prompt = self.input.text().strip()
