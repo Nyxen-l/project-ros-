@@ -93,8 +93,15 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             chat_layout = QVBoxLayout(chat_panel)
             chat_layout.setContentsMargins(18, 18, 18, 18)
             chat_layout.setSpacing(12)
+            conversation_header = QHBoxLayout()
             title = QLabel("Conversation")
             title.setObjectName("sectionTitle")
+            self.new_conversation_button = QPushButton("New conversation")
+            self.new_conversation_button.setObjectName("secondary")
+            self.new_conversation_button.clicked.connect(self.new_conversation)
+            conversation_header.addWidget(title)
+            conversation_header.addStretch(1)
+            conversation_header.addWidget(self.new_conversation_button)
             self.transcript = QTextBrowser()
             self.transcript.setObjectName("transcript")
             self.transcript.setOpenExternalLinks(False)
@@ -109,7 +116,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             input_row = QHBoxLayout()
             input_row.addWidget(self.input, 1)
             input_row.addWidget(self.send_button)
-            chat_layout.addWidget(title)
+            chat_layout.addLayout(conversation_header)
             chat_layout.addWidget(self.transcript, 1)
             chat_layout.addLayout(input_row)
             content.addWidget(chat_panel, 3)
@@ -151,6 +158,9 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
                 QLineEdit#input { background:#0b1120; border:1px solid #34415b; border-radius:9px; padding:12px; color:#f5f7fb; }
                 QPushButton#send { background:#a92d50; border:0; border-radius:9px; padding:11px 20px; color:white; font-weight:700; }
                 QPushButton#send:hover { background:#c23d63; }
+                QPushButton#secondary { background:#17243a; border:1px solid #28758a; border-radius:8px; padding:8px 12px; color:#9bdbea; }
+                QPushButton#secondary:hover { background:#20334c; }
+                QPushButton#secondary:disabled { color:#65758b; background:#121a29; }
                 QPushButton#send:disabled { background:#394257; color:#8994a8; }
             """)
             self.state_timer = QTimer(self)
@@ -165,6 +175,17 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             bar = self.transcript.verticalScrollBar()
             bar.setValue(bar.maximum())
 
+        def new_conversation(self):
+            if self.worker is not None:
+                return
+            self.session.reset()
+            self.transcript.clear()
+            self.transcript.append(
+                '<div><b>ROSE</b><br>New conversation started. I am ready when you are.</div>'
+            )
+            self.input.clear()
+            self.character.set_state(CharacterState.IDLE)
+
         def send_message(self):
             prompt = self.input.text().strip()
             if not prompt or self.worker is not None:
@@ -172,6 +193,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.append_message("YOU", prompt, "user")
             self.input.clear()
             self.send_button.setEnabled(False)
+            self.new_conversation_button.setEnabled(False)
             self.input.setEnabled(False)
             worker = ChatWorker(self.session, prompt)
             self.worker = worker
@@ -191,6 +213,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
                 self.worker.deleteLater()
             self.worker = None
             self.send_button.setEnabled(True)
+            self.new_conversation_button.setEnabled(True)
             self.input.setEnabled(True)
             self.input.setFocus()
 
