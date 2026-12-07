@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07
+
+- Added a New conversation control to the desktop HUD. It clears the visible transcript and in-memory conversation history while preserving the system prompt, and is disabled during active requests to avoid racing an in-flight response.
+
 ## 2026-12-06
 
 - Fixed the launcher settings-save result so a successful save returns `True`; this allows the Launch ROSE button to continue starting the desktop HUD instead of stopping after saving settings.
