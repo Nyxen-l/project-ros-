@@ -47,10 +47,14 @@ python -m unittest discover -v
 
 Tests use mocked providers and do not make live API requests.
 
-## 5. Current limitations
+## 5. Conversation display
+
+Desktop chat messages show a compact local-time (24-hour) timestamp beside the speaker label. Timestamps are presentation-only and are not sent to the AI provider or stored in conversation history.
+
+## 6. Current limitations
 
 Microphone capture, speech recognition, TTS playback, persistent chat storage, and computer-action execution are not implemented. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
 
-## 6. Safety
+## 7. Safety
 
 Keep API keys private. Do not commit credentials, webhook URLs, or personal information. ROSE does not execute computer actions in the current release.
