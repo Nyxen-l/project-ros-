@@ -3,6 +3,8 @@ from __future__ import annotations
 import html
 from collections.abc import Sequence
 
+from rose.ui.transcript import format_message_timestamp
+
 from rose.core.assistant import AssistantSession
 from rose.core.events import AssistantEvent, AssistantEventType, EventBus
 from rose.core.providers import ProviderError
@@ -171,7 +173,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
 
         def append_message(self, speaker, content, css_class):
             safe = html.escape(content).replace("\n", "<br>")
-            self.transcript.append(f'<div class="{css_class}"><b>{html.escape(speaker)}</b><br>{safe}</div>')
+            self.transcript.append(f'<div class="{css_class}"><b>{html.escape(speaker)}</b> <span style="color:#8291a9;font-size:10px">{format_message_timestamp()}</span><br>{safe}</div>')
             bar = self.transcript.verticalScrollBar()
             bar.setValue(bar.maximum())
 
