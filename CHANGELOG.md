@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08
+
+- Added compact local-time timestamps to desktop chat messages so conversation turns are easier to follow.
+
 ## 2026-12-07
 
 - Added a New conversation control to the desktop HUD. It clears the visible transcript and in-memory conversation history while preserving the system prompt, and is disabled during active requests to avoid racing an in-flight response.
