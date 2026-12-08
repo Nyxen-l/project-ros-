@@ -7,7 +7,7 @@ ROSE combines AI conversation with an original animated desktop character and a 
 ## Features
 
 - **Launcher and settings** — open a control center with one-click launch, model selection, and character preferences.
-- **AI conversation** — connect through the OpenAI provider adapter.
+- **AI conversation** — connect through the OpenAI provider adapter, with local-time labels on desktop transcript messages.
 - **Animated desktop HUD** — original vector character with event-driven expressions and a crimson/electric-blue theme.
 - **Configurable character** — visibility, quality, scale, screen anchor, voice-sync toggle, and animation intensity.
 - **Credential privacy** — an optional masked API-key field passes the key to the launched process only; the key is never written to a settings file.
