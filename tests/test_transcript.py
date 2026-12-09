@@ -11,7 +11,7 @@ class TranscriptTimestampTests(unittest.TestCase):
         self.assertEqual(format_message_timestamp(moment), "09:07")
 
     def test_uses_current_time_when_omitted(self):
-        self.assertRegex(format_message_timestamp(), r"^\\d{2}:\\d{2}$")
+        self.assertRegex(format_message_timestamp(), r"^\d{2}:\d{2}$")
 
     def test_rejects_non_datetime_values(self):
         with self.assertRaises(TypeError):
