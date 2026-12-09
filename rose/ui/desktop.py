@@ -1,9 +1,8 @@
 """PyQt6 desktop HUD connecting chat requests to ROSE's character."""
 from __future__ import annotations
-import html
 from collections.abc import Sequence
 
-from rose.ui.transcript import format_message_timestamp
+from rose.ui.transcript import render_message_html
 
 from rose.core.assistant import AssistantSession
 from rose.core.events import AssistantEvent, AssistantEventType, EventBus
@@ -107,7 +106,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.transcript = QTextBrowser()
             self.transcript.setObjectName("transcript")
             self.transcript.setOpenExternalLinks(False)
-            self.transcript.append('<div><b>ROSE</b><br>Systems online. I am ready when you are.</div>')
+            self.transcript.append(render_message_html("ROSE", "Systems online. I am ready when you are.", "rose"))
             self.input = QLineEdit()
             self.input.setObjectName("input")
             self.input.setPlaceholderText("Message ROSE…")
@@ -172,8 +171,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             QTimer.singleShot(1400, lambda: self.bus.publish(AssistantEvent(AssistantEventType.WAKE_REQUESTED)))
 
         def append_message(self, speaker, content, css_class):
-            safe = html.escape(content).replace("\n", "<br>")
-            self.transcript.append(f'<div class="{css_class}"><b>{html.escape(speaker)}</b> <span style="color:#8291a9;font-size:10px">{format_message_timestamp()}</span><br>{safe}</div>')
+            self.transcript.append(render_message_html(speaker, content, css_class))
             bar = self.transcript.verticalScrollBar()
             bar.setValue(bar.maximum())
 
@@ -182,9 +180,9 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
                 return
             self.session.reset()
             self.transcript.clear()
-            self.transcript.append(
-                '<div><b>ROSE</b><br>New conversation started. I am ready when you are.</div>'
-            )
+            self.transcript.append(render_message_html(
+                "ROSE", "New conversation started. I am ready when you are.", "rose"
+            ))
             self.input.clear()
             self.bus.publish(AssistantEvent(AssistantEventType.USER_INTERRUPTED))
 
