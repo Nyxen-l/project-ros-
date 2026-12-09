@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-09
+
+- Added distinct crimson/blue transcript bubbles for user messages, ROSE replies, and errors. Transcript rendering now escapes speaker names and message content before inserting rich text.
+
 ## 2026-12-08
 
 - Added compact local-time timestamps to desktop chat messages so conversation turns are easier to follow.
@@ -22,10 +26,10 @@
 
 ## 2026-12-05
 
-- Added an optional PyQt6 desktop HUD launched with \`python -m rose --desktop\`; the existing terminal chat remains available with \`--chat\`.
+- Added an optional PyQt6 desktop HUD launched with `python -m rose --desktop`; the existing terminal chat remains available with `--chat`.
 - Added an original procedural vector character renderer with idle breathing, timed blinking, mouse gaze, state-driven listening/thinking/sleeping/happy/error expressions, and a crimson/electric-blue HUD palette.
-- Connected the desktop chat window to the existing \`AssistantSession\` and \`EventBus\`; requests run on a worker thread so provider latency does not freeze the interface.
+- Connected the desktop chat window to the existing `AssistantSession` and `EventBus`; requests run on a worker thread so provider latency does not freeze the interface.
 - Added TOML settings loading for character visibility, quality, size, anchor, voice sync, and animation intensity, plus configuration tests.
-- Added the optional \`desktop\` dependency extra. The core install remains dependency-free.
+- Added the optional `desktop` dependency extra. The core install remains dependency-free.
 - The linked third-party Live2D post is marked for sale/commissions, so its model/artwork is not reused. The ROSE renderer is original vector artwork.
 - Microphone/STT capture and real TTS playback are still not present; mouth movement is driven only by actual TTS amplitude events and remains closed without them.
