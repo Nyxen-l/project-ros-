@@ -206,7 +206,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.append_message("ROSE", text, "rose")
 
         def on_failure(self, text):
-            self.append_message("ROSE", text, "error")
+            self.append_message("ERROR", text, "error")
 
         def worker_finished(self):
             if self.worker is not None:
