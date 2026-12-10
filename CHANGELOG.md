@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10
+
+- Corrected desktop provider-failure messages to use the dedicated ERROR speaker label, matching the existing error bubble styling.
+
 ## 2026-12-09
 
 - Added distinct crimson/blue transcript bubbles for user messages, ROSE replies, and errors. Transcript rendering now escapes speaker names and message content before inserting rich text.
