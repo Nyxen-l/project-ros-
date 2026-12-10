@@ -33,6 +33,12 @@ class TranscriptRenderingTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;<br>hello", rendered)
         self.assertNotIn("<script>", rendered)
 
+    def test_error_style_uses_error_palette(self):
+        rendered = render_message_html("ERROR", "Provider unavailable", "error")
+        self.assertIn("#351d25", rendered)
+        self.assertIn("#ff9a86", rendered)
+        self.assertIn("ERROR", rendered)
+
     def test_unknown_style_uses_neutral_fallback(self):
         rendered = render_message_html("SYSTEM", "Notice", "unexpected")
         self.assertIn("#172033", rendered)
