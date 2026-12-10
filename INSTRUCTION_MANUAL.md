@@ -49,7 +49,7 @@ Tests use mocked providers and do not make live API requests.
 
 ## 5. Conversation display
 
-Desktop chat messages show a compact local-time (24-hour) timestamp beside the speaker label. Timestamps are presentation-only and are not sent to the AI provider or stored in conversation history.
+Desktop chat messages show a compact local-time (24-hour) timestamp beside the speaker label. Provider and request failures use a distinct ERROR label and error-colored bubble. Timestamps are presentation-only and are not sent to the AI provider or stored in conversation history.
 
 ## 6. Current limitations
 
