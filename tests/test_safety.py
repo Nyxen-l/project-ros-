@@ -34,6 +34,12 @@ class EvaluateActionTests(unittest.TestCase):
                 with self.assertRaises(TypeError):
                     evaluate_action(ActionRisk.REVERSIBLE, confirmed=value)
 
+    def test_non_enum_risk_values_are_rejected(self):
+        for value in ("read_only", "destructive", None, object()):
+            with self.subTest(value=value):
+                with self.assertRaises(TypeError):
+                    evaluate_action(value)
+
 
 if __name__ == "__main__":
     unittest.main()
