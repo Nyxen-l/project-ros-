@@ -11,12 +11,12 @@
 
 From the repository folder in PowerShell:
 
-\`\`\`powershell
+```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[desktop]"
 python -m rose --launcher
-\`\`\`
+```
 
 The launcher is the recommended entry point. Saving valid settings now returns success to the launch flow, so **Launch ROSE** proceeds to start the desktop HUD after saving. It provides:
 - **Launch ROSE** to start the animated chat HUD in a separate process.
@@ -25,25 +25,25 @@ The launcher is the recommended entry point. Saving valid settings now returns s
 - **Save settings** to persist preferences.
 - **Open config folder** to open the project folder containing the settings files.
 
-Direct modes remain available: \`python -m rose --desktop\` for the HUD and \`python -m rose --chat\` for terminal chat.
+Direct modes remain available: `python -m rose --desktop` for the HUD and `python -m rose --chat` for terminal chat.
 
 ## 3. Settings and credentials
 
 The launcher stores non-secret preferences in:
-- \`launcher_settings.toml\` — selected AI model.
-- \`character_config.toml\` — character visibility and animation settings.
+- `launcher_settings.toml` — selected AI model.
+- `character_config.toml` — character visibility and animation settings.
 
-The API key field is masked. A key entered there is passed to the launched ROSE desktop process through its environment and is cleared from the field after launch. It is never saved to disk. Alternatively, set \`OPENAI_API_KEY\` in the environment before starting the launcher. The launcher does not read or write a \`.env\` file.
+The API key field is masked. A key entered there is passed to the launched ROSE desktop process through its environment and is cleared from the field after launch. It is never saved to disk. Alternatively, set `OPENAI_API_KEY` in the environment before starting the launcher. The launcher does not read or write a `.env` file.
 
-The selected model is passed as \`OPENAI_MODEL\` to the desktop process. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
+The selected model is passed as `OPENAI_MODEL` to the desktop process. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
 
 ## 4. Tests
 
 Run the test suite:
 
-\`\`\`powershell
+```powershell
 python -m unittest discover -v
-\`\`\`
+```
 
 Tests use mocked providers and do not make live API requests.
 
@@ -51,10 +51,14 @@ Tests use mocked providers and do not make live API requests.
 
 Desktop chat messages show a compact local-time (24-hour) timestamp beside the speaker label. Provider and request failures use a distinct ERROR label and error-colored bubble. Timestamps are presentation-only and are not sent to the AI provider or stored in conversation history.
 
-## 6. Current limitations
+## 6. Action safety policy
+
+The current action policy is a permission-checking foundation only; it does not execute computer actions. Callers must classify proposals with an `ActionRisk` enum value. Raw strings such as `"read_only"` are rejected rather than interpreted as permission classifications. Read-only actions are permitted, reversible actions require an explicit boolean confirmation, and destructive or unknown actions remain blocked.
+
+## 7. Current limitations
 
 Microphone capture, speech recognition, TTS playback, persistent chat storage, and computer-action execution are not implemented. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
 
-## 7. Safety
+## 8. Safety
 
 Keep API keys private. Do not commit credentials, webhook URLs, or personal information. ROSE does not execute computer actions in the current release.
