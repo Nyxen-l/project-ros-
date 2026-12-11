@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11
+
+- Hardened the action policy boundary: `evaluate_action` now rejects raw strings and other non-`ActionRisk` values instead of silently treating them as an unknown risk. This keeps callers on the explicit risk enum contract.
+
 ## 2026-12-10
 
 - Corrected desktop provider-failure messages to use the dedicated ERROR speaker label, matching the existing error bubble styling.
