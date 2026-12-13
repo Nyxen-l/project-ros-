@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13
+
+- Hardened OpenAI environment configuration: an explicitly supplied `environ` value must implement `Mapping`. Invalid containers now raise a sanitized `ProviderError` instead of leaking an `AttributeError`.
+
 ## 2026-12-11
 
 - Hardened the action policy boundary: `evaluate_action` now rejects raw strings and other non-`ActionRisk` values instead of silently treating them as an unknown risk. This keeps callers on the explicit risk enum contract.
