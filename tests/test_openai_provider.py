@@ -74,6 +74,14 @@ class OpenAIChatProviderTests(unittest.TestCase):
         )
         self.assertEqual(provider.timeout, 12.5)
 
+    def test_from_env_rejects_non_mapping_environment(self):
+        for environ in ([], "not-an-environment", 42):
+            with self.subTest(environ_type=type(environ).__name__):
+                with self.assertRaisesRegex(
+                    ProviderError, "configuration is invalid"
+                ):
+                    OpenAIChatProvider.from_env(environ=environ)
+
     def test_from_env_rejects_invalid_timeout(self):
         with self.assertRaisesRegex(ProviderError, "configuration is invalid"):
             OpenAIChatProvider.from_env(
