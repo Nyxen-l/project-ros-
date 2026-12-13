@@ -58,6 +58,9 @@ class OpenAIChatProvider:
         A local .env file is not loaded automatically.
         """
         values = os.environ if environ is None else environ
+        if not isinstance(values, Mapping):
+            raise ProviderError("OpenAI provider configuration is invalid.")
+
         api_key = values.get("OPENAI_API_KEY", "")
         model = values.get("OPENAI_MODEL", "gpt-4o-mini")
         raw_timeout = values.get("OPENAI_TIMEOUT_SECONDS", "30")
