@@ -35,7 +35,7 @@ The launcher stores non-secret preferences in:
 
 The API key field is masked. A key entered there is passed to the launched ROSE desktop process through its environment and is cleared from the field after launch. It is never saved to disk. Alternatively, set `OPENAI_API_KEY` in the environment before starting the launcher. The launcher does not read or write a `.env` file.
 
-The selected model is passed as `OPENAI_MODEL` to the desktop process. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
+The selected model is passed as `OPENAI_MODEL` to the desktop process. The provider reads environment settings from a mapping; malformed configuration is rejected with a sanitized provider error. `OPENAI_TIMEOUT_SECONDS` defaults to 30 seconds and must be a positive finite number. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
 
 ## 4. Tests
 
