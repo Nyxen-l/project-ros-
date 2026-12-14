@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-14
+
+- Exposed the provider-neutral `AIProvider`, `ChatMessage`, `ChatResponse`, and `ProviderError` contracts from the public `rose.providers` package alongside the OpenAI adapter. This gives future local or third-party adapters one stable import surface.
+
 ## 2026-12-13
 
 - Hardened OpenAI environment configuration: an explicitly supplied `environ` value must implement `Mapping`. Invalid containers now raise a sanitized `ProviderError` instead of leaking an `AttributeError`.
