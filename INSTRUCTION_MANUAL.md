@@ -37,7 +37,17 @@ The API key field is masked. A key entered there is passed to the launched ROSE 
 
 The selected model is passed as `OPENAI_MODEL` to the desktop process. The provider reads environment settings from a mapping; malformed configuration is rejected with a sanitized provider error. `OPENAI_TIMEOUT_SECONDS` defaults to 30 seconds and must be a positive finite number. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
 
-## 4. Tests
+## 4. Provider development interface
+
+Provider-neutral contracts are available from the public `rose.providers` package:
+
+```python
+from rose.providers import AIProvider, ChatMessage, ChatResponse, ProviderError
+```
+
+A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The OpenAI adapter is currently the only built-in implementation; this public interface does not imply that local-model support is already available.
+
+## 5. Tests
 
 Run the test suite:
 
@@ -47,18 +57,18 @@ python -m unittest discover -v
 
 Tests use mocked providers and do not make live API requests.
 
-## 5. Conversation display
+## 6. Conversation display
 
 Desktop chat messages show a compact local-time (24-hour) timestamp beside the speaker label. Provider and request failures use a distinct ERROR label and error-colored bubble. Timestamps are presentation-only and are not sent to the AI provider or stored in conversation history.
 
-## 6. Action safety policy
+## 7. Action safety policy
 
 The current action policy is a permission-checking foundation only; it does not execute computer actions. Callers must classify proposals with an `ActionRisk` enum value. Raw strings such as `"read_only"` are rejected rather than interpreted as permission classifications. Read-only actions are permitted, reversible actions require an explicit boolean confirmation, and destructive or unknown actions remain blocked.
 
-## 7. Current limitations
+## 8. Current limitations
 
-Microphone capture, speech recognition, TTS playback, persistent chat storage, and computer-action execution are not implemented. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
+Microphone capture, speech recognition, TTS playback, persistent chat storage, local-model adapters, and computer-action execution are not implemented. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
 
-## 8. Safety
+## 9. Safety
 
 Keep API keys private. Do not commit credentials, webhook URLs, or personal information. ROSE does not execute computer actions in the current release.
