@@ -17,7 +17,7 @@ from rose.providers import (
 )
 
 
-class ProviderPublicAPItests(unittest.TestCase):
+class ProviderPublicAPITests(unittest.TestCase):
     def test_contract_exports_are_the_core_contracts(self):
         self.assertIs(AIProvider, CoreAIProvider)
         self.assertIs(ChatMessage, CoreChatMessage)
@@ -25,7 +25,7 @@ class ProviderPublicAPItests(unittest.TestCase):
         self.assertIs(ProviderError, CoreProviderError)
 
     def test_openai_adapter_is_exported(self):
-        self.assertIs(OpenAIChatProvider.__name__, "OpenAIChatProvider")
+        self.assertEqual(OpenAIChatProvider.__name__, "OpenAIChatProvider")
 
     def test_public_contracts_can_be_used_together(self):
         message = ChatMessage("user", "Hello")
