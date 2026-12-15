@@ -45,7 +45,7 @@ Provider-neutral contracts are available from the public `rose.providers` packag
 from rose.providers import AIProvider, ChatMessage, ChatResponse, ProviderError
 ```
 
-A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The OpenAI adapter is currently the only built-in implementation; this public interface does not imply that local-model support is already available.
+A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. It makes no cloud request and requires no API key. The desktop launcher and AssistantSession do not yet expose provider selection; this adapter is currently available through the Python API.
 
 ## 5. Tests
 
