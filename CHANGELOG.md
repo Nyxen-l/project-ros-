@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15
+
+- Added an Ollama local chat adapter implementing the shared AIProvider contract. It supports configurable local endpoints, model names, bounded request timeouts, non-streaming chat responses, and sanitized connection/response errors. Network behavior is covered with mocked tests; a running Ollama service is not required for the test suite.
+
 ## 2026-12-14
 
 - Exposed the provider-neutral `AIProvider`, `ChatMessage`, `ChatResponse`, and `ProviderError` contracts from the public `rose.providers` package alongside the OpenAI adapter. This gives future local or third-party adapters one stable import surface.
