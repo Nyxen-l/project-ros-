@@ -1,0 +1,63 @@
+"""Ollama chat adapter for a locally hosted model."""
+from collections.abc import Sequence
+import json
+import math
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+from rose.core.providers import ChatMessage, ChatResponse, ProviderError
+
+class OllamaChatProvider:
+    """Send provider-neutral messages to an Ollama /api/chat endpoint."""
+    def __init__(self, *, model: str, base_url: str = "http://127.0.0.1:11434", timeout: float = 30.0) -> None:
+        if not isinstance(model, str) or not model.strip():
+            raise ValueError("The Ollama model name must not be empty.")
+        if not isinstance(base_url, str) or not base_url.strip():
+            raise ValueError("The Ollama base URL must not be empty.")
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+            raise TypeError("The request timeout must be a positive finite number.")
+        try:
+            normalized_timeout = float(timeout)
+        except OverflowError:
+            raise ValueError("The request timeout must be a positive finite number.") from None
+        if not math.isfinite(normalized_timeout) or normalized_timeout <= 0:
+            raise ValueError("The request timeout must be a positive finite number.")
+        normalized_url = base_url.strip().rstrip("/")
+        if not normalized_url.startswith(("http://", "https://")):
+            raise ValueError("The Ollama base URL must use HTTP or HTTPS.")
+        self.model = model.strip()
+        self.endpoint = f"{normalized_url}/api/chat"
+        self.timeout = normalized_timeout
+
+    def complete(self, messages: Sequence[ChatMessage]) -> ChatResponse:
+        """Return one assistant response from the local Ollama service."""
+        if isinstance(messages, (str, bytes)) or not isinstance(messages, Sequence):
+            raise TypeError("Messages must be a sequence of ChatMessage objects.")
+        if not messages:
+            raise ValueError("At least one chat message is required.")
+        payload_messages = []
+        for message in messages:
+            if not isinstance(message, ChatMessage):
+                raise TypeError("Every message must be a ChatMessage.")
+            payload_messages.append({"role": message.role, "content": message.content})
+        body = json.dumps({"model": self.model, "messages": payload_messages, "stream": False}).encode("utf-8")
+        request = Request(self.endpoint, data=body, headers={"Content-Type": "application/json"}, method="POST")
+        try:
+            with urlopen(request, timeout=self.timeout) as response:
+                raw_response = response.read()
+        except HTTPError as error:
+            raise ProviderError(f"Ollama request failed with HTTP {error.code}.") from None
+        except (URLError, TimeoutError, OSError):
+            raise ProviderError("Could not connect to the local Ollama service. Check that Ollama is running and try again.") from None
+        try:
+            data = json.loads(raw_response)
+            content = data["message"]["content"]
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise ProviderError("Ollama returned an invalid JSON response.") from None
+        except (TypeError, KeyError):
+            raise ProviderError("Ollama response did not contain a chat message.") from None
+        if not isinstance(content, str) or not content.strip():
+            raise ProviderError("Ollama response contained empty or unsupported content.")
+        response_model = data.get("model", self.model)
+        if not isinstance(response_model, str) or not response_model.strip():
+            response_model = self.model
+        return ChatResponse(content=content, model=response_model)
