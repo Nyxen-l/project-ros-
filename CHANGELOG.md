@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16
+
+- Bounded Ollama response reads to 4 MiB and reject oversized responses with a sanitized provider error, preventing unbounded response-body memory use. Added a mocked regression test and corrected the manual to distinguish the available Python adapter from the still-unwired desktop provider selection.
+
 ## 2026-12-15
 
 - Added an Ollama local chat adapter implementing the shared AIProvider contract. It supports configurable local endpoints, model names, bounded request timeouts, non-streaming chat responses, and sanitized connection/response errors. Network behavior is covered with mocked tests; a running Ollama service is not required for the test suite.
