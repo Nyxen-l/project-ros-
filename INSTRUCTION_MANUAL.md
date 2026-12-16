@@ -45,7 +45,7 @@ Provider-neutral contracts are available from the public `rose.providers` packag
 from rose.providers import AIProvider, ChatMessage, ChatResponse, ProviderError
 ```
 
-A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. It makes no cloud request and requires no API key. The desktop launcher and AssistantSession do not yet expose provider selection; this adapter is currently available through the Python API.
+A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher and AssistantSession do not yet expose provider selection; this adapter is currently available through the Python API.
 
 ## 5. Tests
 
@@ -67,7 +67,7 @@ The current action policy is a permission-checking foundation only; it does not 
 
 ## 8. Current limitations
 
-Microphone capture, speech recognition, TTS playback, persistent chat storage, local-model adapters, and computer-action execution are not implemented. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
+Microphone capture, speech recognition, TTS playback, persistent chat storage, desktop provider selection, and computer-action execution are not implemented. The Ollama adapter is available through the Python provider API but is not yet wired into the launcher or AssistantSession. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
 
 ## 9. Safety
 
