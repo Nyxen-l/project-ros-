@@ -4,11 +4,22 @@ import json
 import math
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
 from rose.core.providers import ChatMessage, ChatResponse, ProviderError
+
 
 class OllamaChatProvider:
     """Send provider-neutral messages to an Ollama /api/chat endpoint."""
-    def __init__(self, *, model: str, base_url: str = "http://127.0.0.1:11434", timeout: float = 30.0) -> None:
+
+    MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+
+    def __init__(
+        self,
+        *,
+        model: str,
+        base_url: str = "http://127.0.0.1:11434",
+        timeout: float = 30.0,
+    ) -> None:
         if not isinstance(model, str) or not model.strip():
             raise ValueError("The Ollama model name must not be empty.")
         if not isinstance(base_url, str) or not base_url.strip():
@@ -29,7 +40,7 @@ class OllamaChatProvider:
         self.timeout = normalized_timeout
 
     def complete(self, messages: Sequence[ChatMessage]) -> ChatResponse:
-        """Return one assistant response from the local Ollama service."""
+        """Return one assistant response, rejecting oversized service replies."""
         if isinstance(messages, (str, bytes)) or not isinstance(messages, Sequence):
             raise TypeError("Messages must be a sequence of ChatMessage objects.")
         if not messages:
@@ -39,15 +50,27 @@ class OllamaChatProvider:
             if not isinstance(message, ChatMessage):
                 raise TypeError("Every message must be a ChatMessage.")
             payload_messages.append({"role": message.role, "content": message.content})
-        body = json.dumps({"model": self.model, "messages": payload_messages, "stream": False}).encode("utf-8")
-        request = Request(self.endpoint, data=body, headers={"Content-Type": "application/json"}, method="POST")
+        body = json.dumps(
+            {"model": self.model, "messages": payload_messages, "stream": False}
+        ).encode("utf-8")
+        request = Request(
+            self.endpoint,
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
         try:
             with urlopen(request, timeout=self.timeout) as response:
-                raw_response = response.read()
+                raw_response = response.read(self.MAX_RESPONSE_BYTES + 1)
         except HTTPError as error:
             raise ProviderError(f"Ollama request failed with HTTP {error.code}.") from None
         except (URLError, TimeoutError, OSError):
-            raise ProviderError("Could not connect to the local Ollama service. Check that Ollama is running and try again.") from None
+            raise ProviderError(
+                "Could not connect to the local Ollama service. "
+                "Check that Ollama is running and try again."
+            ) from None
+        if len(raw_response) > self.MAX_RESPONSE_BYTES:
+            raise ProviderError("Ollama response exceeded the 4 MiB size limit.")
         try:
             data = json.loads(raw_response)
             content = data["message"]["content"]
