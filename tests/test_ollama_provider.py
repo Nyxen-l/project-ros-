@@ -4,8 +4,10 @@ import json
 import unittest
 from urllib.error import URLError
 from unittest.mock import patch
+
 from rose.core.providers import AIProvider, ChatMessage, ProviderError
 from rose.providers.ollama import OllamaChatProvider
+
 
 class OllamaChatProviderTests(unittest.TestCase):
     def setUp(self):
@@ -14,22 +16,36 @@ class OllamaChatProviderTests(unittest.TestCase):
 
     @patch("rose.providers.ollama.urlopen")
     def test_sends_non_streaming_chat_request(self, mock_urlopen):
-        mock_urlopen.return_value = BytesIO(json.dumps({"model": "qwen2.5:7b", "message": {"role": "assistant", "content": "Hello"}}).encode())
+        mock_urlopen.return_value = BytesIO(json.dumps({
+            "model": "qwen2.5:7b",
+            "message": {"role": "assistant", "content": "Hello"},
+        }).encode())
         result = self.provider.complete(self.messages)
         self.assertEqual(result.content, "Hello")
         self.assertEqual(result.model, "qwen2.5:7b")
         request = mock_urlopen.call_args.args[0]
         self.assertEqual(request.full_url, "http://127.0.0.1:11434/api/chat")
-        self.assertEqual(json.loads(request.data), {"model": "qwen2.5:7b", "messages": [{"role": "user", "content": "Hello"}], "stream": False})
+        self.assertEqual(json.loads(request.data), {
+            "model": "qwen2.5:7b",
+            "messages": [{"role": "user", "content": "Hello"}],
+            "stream": False,
+        })
         self.assertIsInstance(self.provider, AIProvider)
 
     def test_custom_endpoint_and_timeout(self):
-        provider = OllamaChatProvider(model="local-model", base_url="http://localhost:12000/", timeout=8)
+        provider = OllamaChatProvider(
+            model="local-model", base_url="http://localhost:12000/", timeout=8
+        )
         self.assertEqual(provider.endpoint, "http://localhost:12000/api/chat")
         self.assertEqual(provider.timeout, 8.0)
 
     def test_invalid_configuration_is_rejected(self):
-        for kwargs in ({"model": ""}, {"model": "x", "base_url": "localhost:11434"}, {"model": "x", "timeout": 0}, {"model": "x", "timeout": float("inf")}):
+        for kwargs in (
+            {"model": ""},
+            {"model": "x", "base_url": "localhost:11434"},
+            {"model": "x", "timeout": 0},
+            {"model": "x", "timeout": float("inf")},
+        ):
             with self.subTest(kwargs=kwargs):
                 with self.assertRaises((TypeError, ValueError)):
                     OllamaChatProvider(**kwargs)
@@ -53,6 +69,15 @@ class OllamaChatProviderTests(unittest.TestCase):
         mock_urlopen.return_value = BytesIO(b"not-json")
         with self.assertRaisesRegex(ProviderError, "invalid JSON"):
             self.provider.complete(self.messages)
+
+    @patch("rose.providers.ollama.urlopen")
+    def test_oversized_response_is_rejected(self, mock_urlopen):
+        mock_urlopen.return_value = BytesIO(
+            b" " * (self.provider.MAX_RESPONSE_BYTES + 1)
+        )
+        with self.assertRaisesRegex(ProviderError, "4 MiB size limit"):
+            self.provider.complete(self.messages)
+
 
 if __name__ == "__main__":
     unittest.main()
