@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17
+
+- Added a provider factory that creates OpenAI or Ollama adapters from explicit settings, supports a caller-supplied environment mapping for OpenAI credentials, and rejects unknown provider names. Added offline unit tests for provider selection and configuration isolation. The launcher and desktop session still need integration with this factory.
+
 ## 2026-12-16
 
 - Bounded Ollama response reads to 4 MiB and reject oversized responses with a sanitized provider error, preventing unbounded response-body memory use. Added a mocked regression test and corrected the manual to distinguish the available Python adapter from the still-unwired desktop provider selection.
