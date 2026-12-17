@@ -39,13 +39,17 @@ The selected model is passed as `OPENAI_MODEL` to the desktop process. The provi
 
 ## 4. Provider development interface
 
-Provider-neutral contracts are available from the public `rose.providers` package:
+Provider-neutral contracts and a small provider factory are available from the public `rose.providers` package. The factory selects an adapter without making a network request:
 
 ```python
 from rose.providers import AIProvider, ChatMessage, ChatResponse, ProviderError
+from rose.providers.factory import create_provider
+
+provider = create_provider("ollama", model="your-local-model")
+# Or: create_provider("openai", environ={"OPENAI_API_KEY": "..."})
 ```
 
-A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher and AssistantSession do not yet expose provider selection; this adapter is currently available through the Python API.
+A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher and AssistantSession do not yet expose provider selection; the factory and adapters are currently available through the Python API.
 
 ## 5. Tests
 
