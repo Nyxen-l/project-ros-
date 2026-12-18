@@ -108,7 +108,7 @@ class LauncherSettingsTests(unittest.TestCase):
     def test_legacy_model_only_settings_default_to_openai(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "launcher_settings.toml"
-            path.write_text('[ai]\\nmodel = "gpt-4o"\\n', encoding="utf-8")
+            path.write_text('[ai]\nmodel = "gpt-4o"\n', encoding="utf-8")
             self.assertEqual(load_launcher_settings(path), {
                 "provider": "openai", "model": "gpt-4o",
                 "base_url": "http://127.0.0.1:11434",
