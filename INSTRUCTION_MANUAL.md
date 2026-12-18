@@ -30,12 +30,12 @@ Direct modes remain available: `python -m rose --desktop` for the HUD and `pytho
 ## 3. Settings and credentials
 
 The launcher stores non-secret preferences in:
-- `launcher_settings.toml` — selected AI model.
+- `launcher_settings.toml` — provider (`openai` or `ollama`), model, and local endpoint.
 - `character_config.toml` — character visibility and animation settings.
 
 The API key field is masked. A key entered there is passed to the launched ROSE desktop process through its environment and is cleared from the field after launch. It is never saved to disk. Alternatively, set `OPENAI_API_KEY` in the environment before starting the launcher. The launcher does not read or write a `.env` file.
 
-The selected model is passed as `OPENAI_MODEL` to the desktop process. The provider reads environment settings from a mapping; malformed configuration is rejected with a sanitized provider error. `OPENAI_TIMEOUT_SECONDS` defaults to 30 seconds and must be a positive finite number. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
+The selected provider, model, and endpoint are passed to the desktop process as `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL`. Existing model-only settings default to OpenAI for backward compatibility. The provider reads environment settings from a mapping; malformed configuration is rejected with a sanitized provider error. `OPENAI_TIMEOUT_SECONDS` defaults to 30 seconds and must be a positive finite number. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
 
 ## 4. Provider development interface
 
@@ -49,7 +49,7 @@ provider = create_provider("ollama", model="your-local-model")
 # Or: create_provider("openai", environ={"OPENAI_API_KEY": "..."})
 ```
 
-A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher and AssistantSession do not yet expose provider selection; the factory and adapters are currently available through the Python API.
+A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher now exposes OpenAI and Ollama selection and passes the saved configuration into the desktop session. OpenAI credentials remain environment-only and are never saved.
 
 ## 5. Tests
 
@@ -71,7 +71,7 @@ The current action policy is a permission-checking foundation only; it does not 
 
 ## 8. Current limitations
 
-Microphone capture, speech recognition, TTS playback, persistent chat storage, desktop provider selection, and computer-action execution are not implemented. The Ollama adapter is available through the Python provider API but is not yet wired into the launcher or AssistantSession. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
+Microphone capture, speech recognition, TTS playback, persistent chat storage, computer-action execution are not implemented. Voice capture, speech recognition, TTS playback, and computer-action execution remain unfinished. The Ollama adapter is available through the Python provider API but is not yet wired into the launcher or AssistantSession. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
 
 ## 9. Safety
 
