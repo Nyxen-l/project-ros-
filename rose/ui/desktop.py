@@ -22,7 +22,7 @@ SYSTEM_PROMPT = (
 
 class _UnavailableProvider:
     def complete(self, messages):
-        raise ProviderError("OPENAI_API_KEY is not configured.")
+        raise ProviderError("The selected AI provider is not configured.")
 
 def launch_desktop(argv: Sequence[str] | None = None) -> int:
     """Launch the optional PyQt6 chat-and-character HUD."""
