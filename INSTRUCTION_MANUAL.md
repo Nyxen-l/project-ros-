@@ -71,7 +71,7 @@ The current action policy is a permission-checking foundation only; it does not 
 
 ## 8. Current limitations
 
-Microphone capture, speech recognition, TTS playback, persistent chat storage, computer-action execution are not implemented. Voice capture, speech recognition, TTS playback, and computer-action execution remain unfinished. The Ollama adapter is available through the Python provider API but is not yet wired into the launcher or AssistantSession. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
+Microphone capture, speech recognition, TTS playback, persistent chat storage, and computer-action execution are not implemented. The Ollama adapter is available through the Python provider API but is not yet wired into the launcher or AssistantSession. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
 
 ## 9. Safety
 
