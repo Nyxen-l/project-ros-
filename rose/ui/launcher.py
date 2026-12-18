@@ -44,12 +44,13 @@ def save_launcher_settings(model: str, path: str | Path | None = None, *, provid
         raise ValueError("Enter a valid local AI endpoint.")
     settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
     escaped_model = clean_model.replace("\\", "\\\\").replace('"', '\\"')
+    escaped_url = clean_url.replace("\\", "\\\\").replace('"', '\\"')
     settings_path.write_text(
         "# ROSE launcher preferences. Never put API keys in this file.\n"
         "[ai]\n"
         f'provider = "{clean_provider}"\n'
         f'model = "{escaped_model}"\n'
-        f'base_url = "{clean_url}"\n',
+        f'base_url = "{escaped_url}"\n',
         encoding="utf-8",
     )
 
