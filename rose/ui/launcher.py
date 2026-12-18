@@ -137,6 +137,8 @@ def launch_launcher() -> int:
             general_form.addRow("Local endpoint", self.base_url)
             general_form.addRow("API key (not saved)", self.api_key)
             general_form.addRow("Credential status", self.api_status)
+            self.provider.currentIndexChanged.connect(self.update_provider_fields)
+            self.update_provider_fields()
 
             character = QWidget()
             character_form = QFormLayout(character)
@@ -211,6 +213,12 @@ def launch_launcher() -> int:
             self.poller = QTimer(self)
             self.poller.timeout.connect(self.refresh_process_status)
             self.poller.start(1000)
+
+        def update_provider_fields(self):
+            is_local = self.provider.currentData() == "ollama"
+            self.base_url.setVisible(is_local)
+            self.api_key.setVisible(not is_local)
+            self.api_status.setVisible(not is_local)
 
         def save_settings(self) -> bool:
             try:
