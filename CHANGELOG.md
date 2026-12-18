@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18
+
+- Connected the launcher and desktop session to the shared provider factory. The General & AI tab now selects OpenAI or Ollama, persists the provider/model/local endpoint without credentials, and preserves legacy model-only settings as OpenAI defaults. Added settings round-trip, migration, and validation tests.
+
 ## 2026-12-17
 
 - Added a provider factory that creates OpenAI or Ollama adapters from explicit settings, supports a caller-supplied environment mapping for OpenAI credentials, and rejects unknown provider names. Added offline unit tests for provider selection and configuration isolation. The launcher and desktop session still need integration with this factory.
