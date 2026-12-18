@@ -28,6 +28,40 @@ class CharacterEngineTests(unittest.TestCase):
         self.emit(AssistantEventType.RESPONSE_READY, request_id="r1")
         self.assertEqual(self.controller.state, CharacterState.IDLE)
 
+    def test_custom_dispatcher_can_queue_events_before_state_mutation(self):
+        queued = []
+        controller = CharacterController(self.bus, event_dispatcher=queued.append)
+        try:
+            self.emit(AssistantEventType.REQUEST_RECEIVED, request_id="queued")
+            self.assertEqual(controller.state, CharacterState.IDLE)
+            self.assertEqual(len(queued), 1)
+
+            # A Qt queued signal invokes this callback later on the UI thread.
+            controller.handle_event(queued.pop())
+            self.assertEqual(controller.state, CharacterState.THINKING)
+        finally:
+            controller.close()
+
+    def test_falsey_callable_dispatcher_is_preserved(self):
+        class FalseyDispatcher:
+            def __init__(self):
+                self.events = []
+            def __bool__(self):
+                return False
+            def __call__(self, event):
+                self.events.append(event)
+
+        dispatcher = FalseyDispatcher()
+        controller = CharacterController(self.bus, event_dispatcher=dispatcher)
+        try:
+            self.emit(AssistantEventType.REQUEST_RECEIVED, request_id="falsey")
+            self.assertEqual(controller.state, CharacterState.IDLE)
+            self.assertEqual(len(dispatcher.events), 1)
+            controller.handle_event(dispatcher.events.pop())
+            self.assertEqual(controller.state, CharacterState.THINKING)
+        finally:
+            controller.close()
+
     def test_stale_request_events_are_ignored(self):
         self.emit(AssistantEventType.REQUEST_RECEIVED, request_id="old")
         self.emit(AssistantEventType.REQUEST_RECEIVED, request_id="new")
