@@ -95,9 +95,29 @@ class LauncherSettingsTests(unittest.TestCase):
     def test_launcher_preferences_round_trip_without_credentials(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "launcher_settings.toml"
-            save_launcher_settings("gpt-4o", path)
-            self.assertEqual(load_launcher_settings(path), {"model": "gpt-4o"})
+            save_launcher_settings(
+                "qwen2.5:7b", path, provider="ollama",
+                base_url="http://127.0.0.1:11434",
+            )
+            self.assertEqual(load_launcher_settings(path), {
+                "provider": "ollama", "model": "qwen2.5:7b",
+                "base_url": "http://127.0.0.1:11434",
+            })
             self.assertNotIn("API_KEY", path.read_text(encoding="utf-8"))
+
+    def test_legacy_model_only_settings_default_to_openai(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "launcher_settings.toml"
+            path.write_text('[ai]\\nmodel = "gpt-4o"\\n', encoding="utf-8")
+            self.assertEqual(load_launcher_settings(path), {
+                "provider": "openai", "model": "gpt-4o",
+                "base_url": "http://127.0.0.1:11434",
+            })
+
+    def test_invalid_provider_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(ValueError):
+                save_launcher_settings("model", Path(folder) / "settings.toml", provider="unknown")
 
     def test_invalid_model_is_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
