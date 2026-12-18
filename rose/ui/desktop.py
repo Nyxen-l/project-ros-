@@ -1,13 +1,15 @@
 """PyQt6 desktop HUD connecting chat requests to ROSE's character."""
 from __future__ import annotations
 from collections.abc import Sequence
+import os
 
 from rose.ui.transcript import render_message_html
 
 from rose.core.assistant import AssistantSession
 from rose.core.events import AssistantEvent, AssistantEventType, EventBus
 from rose.core.providers import ProviderError
-from rose.providers.openai import OpenAIChatProvider
+from rose.providers.factory import create_provider
+from rose.ui.launcher import load_launcher_settings
 from rose.character.character_controller import CharacterController
 from rose.character.character_states import CharacterState
 from rose.character.config import load_character_config
@@ -46,7 +48,7 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             try:
                 self.succeeded.emit(self.session.send(self.prompt).content)
             except ProviderError:
-                self.failed.emit("I couldn't reach the AI provider. Check your connection and OPENAI_API_KEY.")
+                self.failed.emit("I couldn't reach the selected AI provider. Check its configuration and connection.")
             except Exception:
                 self.failed.emit("Something went wrong while processing that request.")
 
@@ -62,7 +64,13 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.worker = None
             self.farewell_started = False
             try:
-                provider = OpenAIChatProvider.from_env()
+                settings = load_launcher_settings()
+                provider_name = os.environ.get("ROSE_PROVIDER", settings["provider"])
+                model = os.environ.get("ROSE_MODEL", settings["model"])
+                base_url = os.environ.get("ROSE_BASE_URL", settings["base_url"])
+                provider = create_provider(
+                    provider_name, model=model, base_url=base_url
+                )
                 self.provider_ready = True
             except ProviderError:
                 provider = _UnavailableProvider()
