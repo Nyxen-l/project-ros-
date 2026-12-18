@@ -219,6 +219,8 @@ def launch_launcher() -> int:
             self.base_url.setVisible(is_local)
             self.api_key.setVisible(not is_local)
             self.api_status.setVisible(not is_local)
+            if is_local:
+                self.api_key.clear()
 
         def save_settings(self) -> bool:
             try:
