@@ -16,25 +16,40 @@ def load_launcher_settings(path: str | Path | None = None) -> dict[str, str]:
     """Load non-secret launcher preferences."""
     settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
     if not settings_path.exists():
-        return {"model": "gpt-4o-mini"}
+        return {"provider": "openai", "model": "gpt-4o-mini", "base_url": "http://127.0.0.1:11434"}
     data = tomllib.loads(settings_path.read_text(encoding="utf-8"))
-    model = data.get("ai", {}).get("model", "gpt-4o-mini")
+    ai = data.get("ai", {})
+    provider = ai.get("provider", "openai")
+    model = ai.get("model", "gpt-4o-mini")
+    base_url = ai.get("base_url", "http://127.0.0.1:11434")
+    if provider not in {"openai", "ollama"}:
+        provider = "openai"
     if not isinstance(model, str) or not model.strip():
-        return {"model": "gpt-4o-mini"}
-    return {"model": model.strip()}
+        model = "gpt-4o-mini" if provider == "openai" else ""
+    if not isinstance(base_url, str) or not base_url.strip():
+        base_url = "http://127.0.0.1:11434"
+    return {"provider": provider, "model": model.strip(), "base_url": base_url.strip()}
 
 
-def save_launcher_settings(model: str, path: str | Path | None = None) -> None:
+def save_launcher_settings(model: str, path: str | Path | None = None, *, provider: str = "openai", base_url: str = "http://127.0.0.1:11434") -> None:
     """Persist harmless preferences; API keys are deliberately never written."""
     clean_model = model.strip()
+    clean_provider = provider.strip().lower()
+    clean_url = base_url.strip()
+    if clean_provider not in {"openai", "ollama"}:
+        raise ValueError("Choose OpenAI or Ollama.")
     if not clean_model or any(char in clean_model for char in "\r\n"):
         raise ValueError("Enter a valid model name.")
+    if not clean_url or any(char in clean_url for char in "\r\n"):
+        raise ValueError("Enter a valid local AI endpoint.")
     settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
     escaped_model = clean_model.replace("\\", "\\\\").replace('"', '\\"')
     settings_path.write_text(
         "# ROSE launcher preferences. Never put API keys in this file.\n"
         "[ai]\n"
-        f'model = "{escaped_model}"\n',
+        f'provider = "{clean_provider}"\n'
+        f'model = "{escaped_model}"\n'
+        f'base_url = "{clean_url}"\n',
         encoding="utf-8",
     )
 
@@ -100,7 +115,13 @@ def launch_launcher() -> int:
             general = QWidget()
             general_form = QFormLayout(general)
             general_form.setContentsMargins(18, 18, 18, 18)
+            self.provider = QComboBox()
+            self.provider.addItem("OpenAI API", "openai")
+            self.provider.addItem("Ollama — Local AI", "ollama")
+            self.provider.setCurrentIndex(max(0, self.provider.findData(self.launcher_config["provider"])))
             self.model = QLineEdit(self.launcher_config["model"])
+            self.base_url = QLineEdit(self.launcher_config["base_url"])
+            self.base_url.setPlaceholderText("http://127.0.0.1:11434")
             self.model.setPlaceholderText("gpt-4o-mini")
             self.api_key = QLineEdit()
             self.api_key.setEchoMode(QLineEdit.EchoMode.Password)
@@ -110,7 +131,9 @@ def launch_launcher() -> int:
                 else "No API key detected — chat will need one"
             )
             self.api_status.setObjectName("muted")
-            general_form.addRow("OpenAI model", self.model)
+            general_form.addRow("AI provider", self.provider)
+            general_form.addRow("Model name", self.model)
+            general_form.addRow("Local endpoint", self.base_url)
             general_form.addRow("API key (not saved)", self.api_key)
             general_form.addRow("Credential status", self.api_status)
 
@@ -190,7 +213,10 @@ def launch_launcher() -> int:
 
         def save_settings(self) -> bool:
             try:
-                save_launcher_settings(self.model.text())
+                save_launcher_settings(
+                    self.model.text(), provider=self.provider.currentData(),
+                    base_url=self.base_url.text(),
+                )
                 config = (
                     f"enabled = {str(self.character_enabled.isChecked()).lower()}\n"
                     f'quality = "{self.quality.currentText()}"\n'
@@ -218,6 +244,9 @@ def launch_launcher() -> int:
             if not self.save_settings():
                 return
             env = os.environ.copy()
+            env["ROSE_PROVIDER"] = self.provider.currentData()
+            env["ROSE_MODEL"] = self.model.text().strip()
+            env["ROSE_BASE_URL"] = self.base_url.text().strip()
             env["OPENAI_MODEL"] = self.model.text().strip()
             entered_key = self.api_key.text().strip()
             if entered_key:
