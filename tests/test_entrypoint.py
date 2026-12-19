@@ -127,11 +127,11 @@ class LauncherSettingsTests(unittest.TestCase):
     def test_model_and_endpoint_reject_toml_control_characters(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "settings.toml"
-            for value in ("model\\tname", "model\\x00name", "model\\x7fname"):
+            for value in ("model\tname", "model\x00name", "model\x7fname"):
                 with self.subTest(value=repr(value)):
                     with self.assertRaisesRegex(ValueError, "model name"):
                         save_launcher_settings(value, path)
-            for value in ("http://localhost/\\tpath", "http://localhost/\\x00path"):
+            for value in ("http://localhost/\tpath", "http://localhost/\x00path"):
                 with self.subTest(value=repr(value)):
                     with self.assertRaisesRegex(ValueError, "endpoint"):
                         save_launcher_settings("model", path, base_url=value)
