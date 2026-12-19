@@ -124,6 +124,28 @@ class LauncherSettingsTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 save_launcher_settings("  ", Path(folder) / "settings.toml")
 
+    def test_model_and_endpoint_reject_toml_control_characters(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.toml"
+            for value in ("model\\tname", "model\\x00name", "model\\x7fname"):
+                with self.subTest(value=repr(value)):
+                    with self.assertRaisesRegex(ValueError, "model name"):
+                        save_launcher_settings(value, path)
+            for value in ("http://localhost/\\tpath", "http://localhost/\\x00path"):
+                with self.subTest(value=repr(value)):
+                    with self.assertRaisesRegex(ValueError, "endpoint"):
+                        save_launcher_settings("model", path, base_url=value)
+
+    def test_quotes_and_backslashes_round_trip_in_settings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.toml"
+            model = 'local "rose"\\model'
+            url = 'http://localhost:11434/api\\v1'
+            save_launcher_settings(model, path, provider="ollama", base_url=url)
+            self.assertEqual(load_launcher_settings(path), {
+                "provider": "ollama", "model": model, "base_url": url,
+            })
+
 
 if __name__ == "__main__":
     unittest.main()
