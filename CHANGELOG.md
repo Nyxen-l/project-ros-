@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19
+
+- Hardened launcher TOML settings validation by rejecting control characters in model names and local endpoints. Added regression coverage for control-character rejection and quoted/backslash value round-tripping.
+
 ## 2026-12-18
 
 - Connected the launcher and desktop session to the shared provider factory. The General & AI tab now selects OpenAI or Ollama, persists the provider/model/local endpoint without credentials, and preserves legacy model-only settings as OpenAI defaults. Added settings round-trip, migration, and validation tests.
