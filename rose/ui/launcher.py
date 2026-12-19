@@ -38,10 +38,13 @@ def save_launcher_settings(model: str, path: str | Path | None = None, *, provid
     clean_url = base_url.strip()
     if clean_provider not in {"openai", "ollama"}:
         raise ValueError("Choose OpenAI or Ollama.")
-    if not clean_model or any(char in clean_model for char in "\r\n"):
-        raise ValueError("Enter a valid model name.")
-    if not clean_url or any(char in clean_url for char in "\r\n"):
-        raise ValueError("Enter a valid local AI endpoint.")
+    def has_toml_control_characters(value: str) -> bool:
+        return any(ord(char) < 0x20 or ord(char) == 0x7F for char in value)
+
+    if not clean_model or has_toml_control_characters(clean_model):
+        raise ValueError("Enter a valid model name without control characters.")
+    if not clean_url or has_toml_control_characters(clean_url):
+        raise ValueError("Enter a valid local AI endpoint without control characters.")
     settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
     escaped_model = clean_model.replace("\\", "\\\\").replace('"', '\\"')
     escaped_url = clean_url.replace("\\", "\\\\").replace('"', '\\"')
