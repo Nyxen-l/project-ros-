@@ -35,7 +35,7 @@ The launcher stores non-secret preferences in:
 
 The API key field is masked. A key entered there is passed to the launched ROSE desktop process through its environment and is cleared from the field after launch. It is never saved to disk. Alternatively, set `OPENAI_API_KEY` in the environment before starting the launcher. The launcher does not read or write a `.env` file.
 
-The selected provider, model, and endpoint are passed to the desktop process as `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL`. Existing model-only settings default to OpenAI for backward compatibility. The provider reads environment settings from a mapping; malformed configuration is rejected with a sanitized provider error. `OPENAI_TIMEOUT_SECONDS` defaults to 30 seconds and must be a positive finite number. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
+The selected provider, model, and endpoint are passed to the desktop process as `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL`. Terminal `--chat` uses those variables when set and otherwise reads the saved launcher preferences. OpenAI keys are removed from child environments when Ollama is selected. Existing model-only settings default to OpenAI for backward compatibility. The provider reads environment settings from a mapping; malformed configuration is rejected with a sanitized provider error. `OPENAI_TIMEOUT_SECONDS` defaults to 30 seconds and must be a positive finite number. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
 
 ## 4. Provider development interface
 
@@ -73,7 +73,7 @@ The current action policy is a permission-checking foundation only; it does not 
 
 ## 8. Current limitations
 
-Microphone capture, speech recognition, TTS playback, persistent chat storage, and computer-action execution are not implemented. The Ollama adapter is available through the Python provider API but is not yet wired into the launcher or AssistantSession. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
+Microphone capture, speech recognition, TTS playback, persistent chat storage, and computer-action execution are not implemented. The launcher, desktop session, and terminal chat use the shared provider factory, so selecting Ollama starts the local adapter without requiring an OpenAI API key. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
 
 ## 9. Safety
 

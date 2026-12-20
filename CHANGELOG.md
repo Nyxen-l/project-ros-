@@ -2,6 +2,15 @@
 
 ## 2026-12-20
 
+- Hardened startup against malformed launcher and character TOML files by logging a warning and falling back to safe defaults.
+- Fixed terminal chat to use the configured provider and saved launcher preferences, including Ollama local-model defaults.
+- Fixed hidden OpenAI endpoint validation and API-key retention when process launch fails; OpenAI credentials are no longer forwarded to Ollama child processes.
+- Added automatic recovery from the character ERROR state and removed the unconditional startup wake event that could interrupt THINKING.
+- Normalized Ollama non-HTTP protocol failures and capped OpenAI response reads at 4 MiB.
+- Repaired escaped Markdown fences in the README and synchronized provider setup documentation.
+
+## 2026-12-20
+
 - Hardened Ollama endpoint validation with structured HTTP(S) URL parsing. Reject malformed hosts/ports, embedded credentials, query strings, and fragments before any network request; added regression coverage for accepted and rejected endpoints.
 
 ## 2026-12-19

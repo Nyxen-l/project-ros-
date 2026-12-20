@@ -16,24 +16,24 @@ ROSE combines AI conversation with an original animated desktop character and a 
 
 From the repository folder in PowerShell:
 
-\`\`\`powershell
+```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[desktop]"
 python -m rose --launcher
-\`\`\`
+```
 
-The launcher has **Launch ROSE**, **General & AI**, and **Character** sections. General & AI lets you choose OpenAI or Ollama and configure the model and local endpoint. Settings are saved in \`launcher_settings.toml\` and \`character_config.toml\` in the project folder. API keys are not stored in either file.
+The launcher has **Launch ROSE**, **General & AI**, and **Character** sections. General & AI lets you choose OpenAI or Ollama and configure the model and local endpoint. Settings are saved in `launcher_settings.toml` and `character_config.toml` in the project folder. API keys are not stored in either file.
 
 You can also start components directly:
 
-\`\`\`powershell
+```powershell
 python -m rose --desktop
 python -m rose --chat
 python -m unittest discover -v
-\`\`\`
+```
 
-The desktop opens without an API key, but chat requests need \`OPENAI_API_KEY\`. You may set it in the environment before starting the launcher, or enter it in the launcher's masked field for a single launch.
+The desktop opens without an API key, but chat requests need `OPENAI_API_KEY`. You may set it in the environment before starting the launcher, or enter it in the launcher's masked field for a single launch.
 
 ## Current limitations
 
