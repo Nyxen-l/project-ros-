@@ -24,12 +24,17 @@ class CharacterConfigTests(unittest.TestCase):
         self.assertEqual(config.position, "top-left")
         self.assertFalse(config.voice_sync)
 
-    def test_rejects_invalid_toml_settings(self):
+    def test_invalid_toml_settings_fall_back_to_defaults(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "character.toml"
             path.write_text('quality = "ultra"\n', encoding="utf-8")
-            with self.assertRaises(ValueError):
-                load_character_config(path)
+            self.assertEqual(load_character_config(path), CharacterConfig())
+
+    def test_corrupt_toml_falls_back_to_defaults(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "character.toml"
+            path.write_text('enabled = [', encoding="utf-8")
+            self.assertEqual(load_character_config(path), CharacterConfig())
 
 if __name__ == "__main__":
     unittest.main()

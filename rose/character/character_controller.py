@@ -1,4 +1,6 @@
 """Translate real ROSE backend events into character states."""
+import time
+from threading import RLock
 from rose.core.events import AssistantEvent, AssistantEventType, EventBus
 from rose.character.animation_manager import AnimationManager
 from rose.character.character_states import CharacterState
@@ -6,15 +8,24 @@ from rose.character.expressions import expression_for
 from rose.character.voice_sync import VoiceSynchronizer
 
 class CharacterController:
-    def __init__(self, event_bus: EventBus, *, transition_seconds: float = 0.24) -> None:
+    def __init__(self, event_bus: EventBus, *, transition_seconds: float = 0.24,
+                 error_timeout_seconds: float = 2.5) -> None:
         self.animations = AnimationManager(transition_seconds)
         self.voice = VoiceSynchronizer()
         self._request_id: str | None = None
+        self._error_timeout_seconds = max(0.0, float(error_timeout_seconds))
+        self._error_until: float | None = None
+        self._lock = RLock()
         self._unsubscribe = event_bus.subscribe(self.handle_event)
 
     @property
     def state(self) -> CharacterState:
-        return self.animations.current_state
+        with self._lock:
+            if (self.animations.current_state is CharacterState.ERROR and self._error_until is not None
+                    and time.monotonic() >= self._error_until):
+                self._error_until = None
+                self.animations.transition_to(CharacterState.IDLE)
+            return self.animations.current_state
 
     @property
     def expression(self) -> str:
@@ -25,9 +36,12 @@ class CharacterController:
         self.voice.stop()
 
     def _transition(self, state: CharacterState) -> None:
-        self.animations.transition_to(state)
-        if state is not CharacterState.SPEAKING:
-            self.voice.stop()
+        with self._lock:
+            self.animations.transition_to(state)
+            self._error_until = (time.monotonic() + self._error_timeout_seconds
+                                 if state is CharacterState.ERROR else None)
+            if state is not CharacterState.SPEAKING:
+                self.voice.stop()
 
     def _matches_request(self, event: AssistantEvent) -> bool:
         return event.request_id is None or self._request_id is None or event.request_id == self._request_id

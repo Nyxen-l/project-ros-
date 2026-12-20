@@ -3,6 +3,7 @@ from collections.abc import Sequence
 import json
 import math
 from urllib.parse import urlsplit
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -82,7 +83,7 @@ class OllamaChatProvider:
                 raw_response = response.read(self.MAX_RESPONSE_BYTES + 1)
         except HTTPError as error:
             raise ProviderError(f"Ollama request failed with HTTP {error.code}.") from None
-        except (URLError, TimeoutError, OSError):
+        except (URLError, TimeoutError, OSError, HTTPException):
             raise ProviderError(
                 "Could not connect to the local Ollama service. "
                 "Check that Ollama is running and try again."

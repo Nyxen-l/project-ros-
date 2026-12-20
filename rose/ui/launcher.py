@@ -17,18 +17,25 @@ def load_launcher_settings(path: str | Path | None = None) -> dict[str, str]:
     settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
     if not settings_path.exists():
         return {"provider": "openai", "model": "gpt-4o-mini", "base_url": "http://127.0.0.1:11434"}
-    data = tomllib.loads(settings_path.read_text(encoding="utf-8"))
-    ai = data.get("ai", {})
-    provider = ai.get("provider", "openai")
-    model = ai.get("model", "gpt-4o-mini")
-    base_url = ai.get("base_url", "http://127.0.0.1:11434")
-    if provider not in {"openai", "ollama"}:
-        provider = "openai"
-    if not isinstance(model, str) or not model.strip():
-        model = "gpt-4o-mini" if provider == "openai" else ""
-    if not isinstance(base_url, str) or not base_url.strip():
-        base_url = "http://127.0.0.1:11434"
-    return {"provider": provider, "model": model.strip(), "base_url": base_url.strip()}
+    try:
+        data = tomllib.loads(settings_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not isinstance(data.get("ai", {}), dict):
+            raise ValueError("settings must contain an [ai] table")
+        ai = data.get("ai", {})
+        provider = ai.get("provider", "openai")
+        if provider not in {"openai", "ollama"}:
+            raise ValueError("unknown provider")
+        model = ai.get("model")
+        if not isinstance(model, str) or not model.strip():
+            model = "gpt-4o-mini" if provider == "openai" else "qwen2.5:7b"
+        base_url = ai.get("base_url", "http://127.0.0.1:11434")
+        if not isinstance(base_url, str) or not base_url.strip():
+            base_url = "http://127.0.0.1:11434"
+        return {"provider": provider, "model": model.strip(), "base_url": base_url.strip()}
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError, TypeError, ValueError) as error:
+        import logging
+        logging.getLogger(__name__).warning("Ignoring invalid launcher settings at %s: %s", settings_path, error)
+        return {"provider": "openai", "model": "gpt-4o-mini", "base_url": "http://127.0.0.1:11434"}
 
 
 def save_launcher_settings(model: str, path: str | Path | None = None, *, provider: str = "openai", base_url: str = "http://127.0.0.1:11434") -> None:
@@ -43,8 +50,10 @@ def save_launcher_settings(model: str, path: str | Path | None = None, *, provid
 
     if not clean_model or has_toml_control_characters(clean_model):
         raise ValueError("Enter a valid model name without control characters.")
-    if not clean_url or has_toml_control_characters(clean_url):
+    if clean_provider == "ollama" and (not clean_url or has_toml_control_characters(clean_url)):
         raise ValueError("Enter a valid local AI endpoint without control characters.")
+    if not clean_url:
+        clean_url = "http://127.0.0.1:11434"
     settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
     escaped_model = clean_model.replace("\\", "\\\\").replace('"', '\\"')
     escaped_url = clean_url.replace("\\", "\\\\").replace('"', '\\"')
@@ -224,6 +233,13 @@ def launch_launcher() -> int:
             self.api_status.setVisible(not is_local)
             if is_local:
                 self.api_key.clear()
+                if not self.model.text().strip() or self.model.text().strip() == "gpt-4o-mini":
+                    self.model.setText("qwen2.5:7b")
+                self.model.setPlaceholderText("qwen2.5:7b")
+            else:
+                if not self.model.text().strip() or self.model.text().strip() == "qwen2.5:7b":
+                    self.model.setText("gpt-4o-mini")
+                self.model.setPlaceholderText("gpt-4o-mini")
 
         def save_settings(self) -> bool:
             try:
@@ -263,15 +279,17 @@ def launch_launcher() -> int:
             env["ROSE_BASE_URL"] = self.base_url.text().strip()
             env["OPENAI_MODEL"] = self.model.text().strip()
             entered_key = self.api_key.text().strip()
-            if entered_key:
+            if self.provider.currentData() == "ollama":
+                env.pop("OPENAI_API_KEY", None)
+            elif entered_key:
                 env["OPENAI_API_KEY"] = entered_key
-            self.api_key.clear()
             try:
                 self.process = subprocess.Popen(
                     [sys.executable, "-m", "rose", "--desktop"],
                     cwd=self.root_dir,
                     env=env,
                 )
+                self.api_key.clear()
                 self.status.setText("ROSE DESKTOP STARTED")
             except OSError as error:
                 QMessageBox.critical(self, "Launch failed", str(error))

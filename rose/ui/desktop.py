@@ -72,7 +72,9 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
                     provider_name, model=model, base_url=base_url
                 )
                 self.provider_ready = True
-            except ProviderError:
+            except Exception as error:
+                import logging
+                logging.getLogger(__name__).warning("ROSE provider configuration is unavailable: %s", error)
                 provider = _UnavailableProvider()
                 self.provider_ready = False
             self.session = AssistantSession(provider, system_prompt=SYSTEM_PROMPT, event_bus=self.bus)
@@ -176,7 +178,6 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.state_timer.timeout.connect(self.refresh_character_status)
             self.state_timer.start(100)
             self.bus.publish(AssistantEvent(AssistantEventType.APP_STARTED))
-            QTimer.singleShot(1400, lambda: self.bus.publish(AssistantEvent(AssistantEventType.WAKE_REQUESTED)))
 
         def append_message(self, speaker, content, css_class):
             self.transcript.append(render_message_html(speaker, content, css_class))
