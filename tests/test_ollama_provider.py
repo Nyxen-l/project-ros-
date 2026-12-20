@@ -50,6 +50,31 @@ class OllamaChatProviderTests(unittest.TestCase):
                 with self.assertRaises((TypeError, ValueError)):
                     OllamaChatProvider(**kwargs)
 
+    def test_invalid_base_urls_are_rejected(self):
+        invalid_urls = (
+            "localhost:11434",
+            "http:///api",
+            "http://",
+            "http://user:password@localhost:11434",
+            "http://localhost:11434?token=secret",
+            "http://localhost:11434#fragment",
+            "http://localhost:99999",
+            "http://[::1",
+        )
+        for base_url in invalid_urls:
+            with self.subTest(base_url=base_url):
+                with self.assertRaises(ValueError):
+                    OllamaChatProvider(model="local-model", base_url=base_url)
+
+    def test_valid_http_and_https_base_urls_are_accepted(self):
+        for base_url in (
+            "http://127.0.0.1:11434",
+            "https://ollama.example.test:443/proxy",
+        ):
+            with self.subTest(base_url=base_url):
+                provider = OllamaChatProvider(model="local-model", base_url=base_url)
+                self.assertEqual(provider.endpoint, f"{base_url}/api/chat")
+
     def test_invalid_messages_are_rejected_before_network(self):
         with patch("rose.providers.ollama.urlopen") as mock_urlopen:
             with self.assertRaises(ValueError):
