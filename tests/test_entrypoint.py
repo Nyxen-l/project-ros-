@@ -134,7 +134,7 @@ class LauncherSettingsTests(unittest.TestCase):
             for value in ("http://localhost/\tpath", "http://localhost/\x00path"):
                 with self.subTest(value=repr(value)):
                     with self.assertRaisesRegex(ValueError, "endpoint"):
-                        save_launcher_settings("model", path, base_url=value)
+                        save_launcher_settings("model", path, provider="ollama", base_url=value)
 
     def test_quotes_and_backslashes_round_trip_in_settings(self):
         with tempfile.TemporaryDirectory() as folder:
