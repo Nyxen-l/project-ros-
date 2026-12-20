@@ -2,6 +2,7 @@
 from collections.abc import Sequence
 import json
 import math
+from urllib.parse import urlsplit
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -33,8 +34,25 @@ class OllamaChatProvider:
         if not math.isfinite(normalized_timeout) or normalized_timeout <= 0:
             raise ValueError("The request timeout must be a positive finite number.")
         normalized_url = base_url.strip().rstrip("/")
-        if not normalized_url.startswith(("http://", "https://")):
-            raise ValueError("The Ollama base URL must use HTTP or HTTPS.")
+        try:
+            parsed_url = urlsplit(normalized_url)
+            valid_port = parsed_url.port is None or 1 <= parsed_url.port <= 65535
+        except ValueError:
+            valid_port = False
+            parsed_url = None
+        if (
+            parsed_url is None
+            or parsed_url.scheme not in {"http", "https"}
+            or not parsed_url.hostname
+            or not valid_port
+            or parsed_url.username is not None
+            or parsed_url.password is not None
+            or parsed_url.query
+            or parsed_url.fragment
+        ):
+            raise ValueError(
+                "The Ollama base URL must be a valid HTTP(S) URL without credentials, query, or fragment."
+            )
         self.model = model.strip()
         self.endpoint = f"{normalized_url}/api/chat"
         self.timeout = normalized_timeout
