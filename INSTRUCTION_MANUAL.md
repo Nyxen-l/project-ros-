@@ -49,7 +49,9 @@ provider = create_provider("ollama", model="your-local-model")
 # Or: create_provider("openai", environ={"OPENAI_API_KEY": "..."})
 ```
 
-A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher now exposes OpenAI and Ollama selection and passes the saved configuration into the desktop session. OpenAI credentials remain environment-only and are never saved.
+A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama endpoint configuration accepts valid HTTP(S) base URLs only; embedded credentials, query strings, and URL fragments are rejected before connecting. Keep authentication material out of the endpoint field.
+
+Ollama. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher now exposes OpenAI and Ollama selection and passes the saved configuration into the desktop session. OpenAI credentials remain environment-only and are never saved.
 
 ## 5. Tests
 
