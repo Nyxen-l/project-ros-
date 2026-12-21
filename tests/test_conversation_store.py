@@ -76,6 +76,17 @@ class ConversationStoreTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             self.store.save(("not a message",))
 
+    def test_save_keeps_only_the_newest_bounded_messages(self):
+        messages = tuple(
+            ChatMessage("user" if index % 2 == 0 else "assistant", f"message {index}")
+            for index in range(ConversationStore.MAX_MESSAGES + 4)
+        )
+        self.store.save(messages)
+        restored = self.store.load()
+        self.assertEqual(len(restored), ConversationStore.MAX_MESSAGES)
+        self.assertEqual(restored[0], messages[4])
+        self.assertEqual(restored[-1], messages[-1])
+
     def test_save_rejects_system_messages(self):
         with self.assertRaises(ValueError):
             self.store.save((ChatMessage("system", "private prompt"),))
