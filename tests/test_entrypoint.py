@@ -146,6 +146,20 @@ class LauncherSettingsTests(unittest.TestCase):
                 "provider": "ollama", "model": model, "base_url": url,
             })
 
+    def test_corrupt_launcher_settings_fall_back_to_safe_defaults(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.toml"
+            path.write_text("[ai\\nprovider = ", encoding="utf-8")
+            settings = load_launcher_settings(path)
+            self.assertEqual(settings["provider"], "openai")
+            self.assertEqual(settings["model"], "gpt-4o-mini")
+
+    def test_openai_settings_allow_blank_local_endpoint(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.toml"
+            save_launcher_settings("gpt-4o-mini", path, provider="openai", base_url="")
+            self.assertEqual(load_launcher_settings(path)["provider"], "openai")
+
 
 if __name__ == "__main__":
     unittest.main()
