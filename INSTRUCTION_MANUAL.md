@@ -22,13 +22,13 @@ python -m rose --launcher
 
 The launcher is the recommended entry point. Saving valid settings now returns success to the launch flow, so **Launch ROSE** proceeds to start the desktop HUD after saving. It provides:
 - **Launch ROSE** to start the animated chat HUD in a separate process.
-- **General & AI** to select OpenAI or Ollama, configure the model and local endpoint, and optionally enter an OpenAI API key for one launch.
+- **General & AI** to select OpenAI or Ollama, configure the model and local endpoint, optionally enter an OpenAI API key for one launch, and test the local Ollama service.
 - **Character** to enable/disable the character and adjust animation quality, scale, position, voice-sync preference, and animation intensity.
 - **Connectors** to manage local stdio and remote HTTPS MCP server definitions.
 - **Save settings** to persist preferences.
 - **Open config folder** to open the project folder containing the settings files.
 
-Direct modes remain available: `python -m rose --desktop` for the HUD and `python -m rose --chat` for terminal chat. Terminal chat now uses the configured OpenAI or Ollama provider and the saved launcher preferences when provider environment variables are not set.
+Direct modes remain available: `python -m rose --desktop` for the HUD, `python -m rose --chat` for terminal chat, and `python -m rose --ollama-check` to list installed local models. Terminal chat now uses the configured OpenAI or Ollama provider and the saved launcher preferences when provider environment variables are not set.
 
 ## 3. Settings and credentials
 
@@ -55,7 +55,7 @@ provider = create_provider("ollama", model="your-local-model")
 
 A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama endpoint configuration accepts valid HTTP(S) base URLs only; embedded credentials, query strings, and URL fragments are rejected before connecting. Keep authentication material out of the endpoint field.
 
-Ollama. The launcher and terminal chat both use the selected Ollama adapter. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher now exposes OpenAI and Ollama selection and passes the saved configuration into the desktop session. OpenAI credentials remain environment-only and are never saved.
+Ollama. The launcher and terminal chat both use the selected Ollama adapter. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Start Ollama, run `ollama pull qwen2.5:7b` to install the example model, then click **Test Ollama** in the launcher or run `python -m rose --ollama-check` to verify the service and list installed models. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher now exposes OpenAI and Ollama selection and passes the saved configuration into the desktop session. OpenAI credentials remain environment-only and are never saved.
 
 ## 5. MCP connectors
 
