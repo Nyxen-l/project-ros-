@@ -38,7 +38,7 @@ class ConnectorConfigTests(unittest.TestCase):
     def test_rejects_unsafe_remote_auth_mapping(self):
         for mapping in (
             {"Authorization": "bad variable"},
-            {"Bad\\r\\nHeader": "TOKEN"},
+            {"Bad\r\nHeader": "TOKEN"},
             {"Authorization": ""},
         ):
             with self.subTest(mapping=mapping), self.assertRaises(ValueError):
