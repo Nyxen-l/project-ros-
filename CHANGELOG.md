@@ -2,7 +2,7 @@
 
 ## 2026-12-21
 
-- Added launcher management for local stdio and remote HTTPS MCP connectors, JSON-array argument entry, bounded atomic connector configuration storage, and a **Test enabled connectors** action backed by the explicit connectivity/discovery command.
+- Added launcher management for local stdio and remote HTTPS MCP connectors, JSON-array argument entry, environment-variable-based remote auth headers, bounded atomic connector configuration storage, and a **Test enabled connectors** action backed by the explicit connectivity/discovery command.
 - Added a permission-first connector runtime: discovered tools are not automatically approved; destructive and unknown-risk tools remain blocked.
 - Hardened MCP and direct REST endpoint validation, response size limits, and safe error reporting. Conversational MCP tool routing remains future work.
 - Added a one-command Windows installer with optional MCP support and a no-launch mode; ignored generated launcher, connector, and character preferences in Git.
