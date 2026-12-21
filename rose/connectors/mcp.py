@@ -29,7 +29,7 @@ class MCPServerConfig:
             raise TypeError("MCP arguments must be a tuple of at most 64 strings.")
         if not isinstance(self.env, Mapping) or not isinstance(self.headers, Mapping):
             raise TypeError("MCP environment and headers must be mappings.")
-        if self.transport not in {"stdio", "http"}:
+        if not isinstance(self.transport, str) or self.transport not in {"stdio", "http"}:
             raise ValueError("MCP transport must be 'stdio' or 'http'.")
         if self.transport == "stdio":
             if not isinstance(self.command, str) or not self.command.strip():
