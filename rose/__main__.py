@@ -51,6 +51,7 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
     modes.add_argument("--chat", action="store_true", help="start text-only terminal chat")
     modes.add_argument("--desktop", action="store_true", help="launch the PyQt6 desktop HUD")
     modes.add_argument("--connectors-check", action="store_true", help="connect to enabled MCP servers and list discovered tools")
+    modes.add_argument("--ollama-check", action="store_true", help="check the local Ollama service and list installed models")
     args = parser.parse_args(argv)
 
     if args.launcher:
@@ -75,6 +76,30 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
             return 2
         return run_chat(AssistantSession(provider, system_prompt=DEFAULT_SYSTEM_PROMPT),
                         input_fn=input_fn, output_fn=output_fn)
+    if args.ollama_check:
+        try:
+            from rose.providers.ollama import OllamaChatProvider
+            settings = load_launcher_settings()
+            model = os.environ.get("OLLAMA_MODEL") or (
+                settings["model"] if settings["provider"] == "ollama" else "qwen2.5:7b"
+            )
+            base_url = os.environ.get("OLLAMA_BASE_URL", settings["base_url"])
+            provider = OllamaChatProvider(model=model, base_url=base_url)
+            models = provider.list_models()
+        except (ProviderError, OSError, TypeError, ValueError) as error:
+            report_error = error_fn or (lambda message: print(message, file=sys.stderr))
+            report_error(f"Ollama check failed: {error}")
+            return 1
+        if not models:
+            output_fn("Ollama is reachable, but no local models are installed.")
+            output_fn("Install a model with: ollama pull qwen2.5:7b")
+        else:
+            output_fn("Installed Ollama models: " + ", ".join(models))
+            if model in models:
+                output_fn(f"Selected model is ready: {model}")
+            else:
+                output_fn(f"Selected model is not installed: {model}")
+        return 0
     if args.connectors_check:
         try:
             from rose.connectors.config import load_connector_configs
