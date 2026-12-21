@@ -1,10 +1,18 @@
 """Persistent, non-secret connector definitions for the ROSE launcher."""
+
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+import tempfile
 from typing import Any
 from urllib.parse import urlsplit
+
+
+MAX_CONFIG_BYTES = 262_144
+MAX_CONNECTORS = 64
+MAX_ARGUMENTS = 64
 
 
 def default_config_path() -> Path:
@@ -17,17 +25,17 @@ def _validate_remote_url(url: Any) -> str:
     if not isinstance(url, str):
         raise ValueError("Remote MCP connectors require an HTTPS URL.")
     url = url.strip()
-    if not url or any(ord(char) < 32 or ord(char) == 127 for char in url):
+    if not url or len(url) > 4096 or any(ord(char) < 32 or ord(char) == 127 for char in url):
         raise ValueError("Remote MCP URL must be a valid HTTPS URL.")
     try:
         parsed = urlsplit(url)
-        # Accessing .port also validates malformed/out-of-range port values.
-        _ = parsed.port
+        port = parsed.port
     except ValueError as exc:
         raise ValueError("Remote MCP URL must be a valid HTTPS URL.") from exc
     if (
         parsed.scheme.lower() != "https"
         or not parsed.hostname
+        or (port is not None and not 1 <= port <= 65535)
         or parsed.username is not None
         or parsed.password is not None
         or parsed.query
@@ -47,48 +55,76 @@ def validate_connector(item: dict[str, Any]) -> dict[str, Any]:
     name = item.get("name")
     transport = item.get("transport")
     enabled = item.get("enabled", True)
-    if not isinstance(name, str) or not name.strip():
-        raise ValueError("Connector name must not be empty.")
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 100:
+        raise ValueError("Connector name must contain 1 to 100 characters.")
+    if any(ord(char) < 32 or ord(char) == 127 for char in name):
+        raise ValueError("Connector name cannot contain control characters.")
     if not isinstance(enabled, bool):
         raise ValueError("Connector enabled flag must be boolean.")
     if transport == "stdio":
         command = item.get("command")
         args = item.get("args", [])
-        if not isinstance(command, str) or not command.strip():
-            raise ValueError("Local MCP connectors need an executable command.")
-        if not isinstance(args, list) or not all(isinstance(x, str) for x in args):
-            raise ValueError("Local MCP arguments must be a list of strings.")
+        if not isinstance(command, str) or not command.strip() or len(command) > 2048:
+            raise ValueError("Local MCP connectors need a valid executable command.")
+        if any(ord(char) < 32 or ord(char) == 127 for char in command):
+            raise ValueError("Local MCP command cannot contain control characters.")
+        if not isinstance(args, list) or len(args) > MAX_ARGUMENTS or not all(isinstance(x, str) for x in args):
+            raise ValueError("Local MCP arguments must be a list of at most 64 strings.")
+        if any(len(arg) > 4096 or any(ord(char) < 32 and char != "\t" for char in arg) for arg in args):
+            raise ValueError("Local MCP arguments contain unsupported values.")
         return {"name": name.strip(), "transport": "stdio", "command": command.strip(),
                 "args": args, "enabled": enabled}
     if transport == "http":
         url = _validate_remote_url(item.get("url"))
-        return {"name": name.strip(), "transport": "http", "url": url,
-                "enabled": enabled}
+        return {"name": name.strip(), "transport": "http", "url": url, "enabled": enabled}
     raise ValueError("Connector transport must be stdio or http.")
 
 
-def load_connector_configs(path: str | Path | None = None) -> list[dict[str, Any]]:
-    config_path = Path(path) if path else default_config_path()
-    if not config_path.exists():
-        return []
-    raw = json.loads(config_path.read_text(encoding="utf-8"))
-    if not isinstance(raw, list):
-        raise ValueError("Connector configuration must contain a list.")
-    validated = [validate_connector(item) for item in raw]
+def _validate_collection(items: Any) -> list[dict[str, Any]]:
+    if not isinstance(items, list) or len(items) > MAX_CONNECTORS:
+        raise ValueError("Connector configuration must be a list of at most 64 entries.")
+    validated = [validate_connector(item) for item in items]
     names = [item["name"].casefold() for item in validated]
     if len(names) != len(set(names)):
         raise ValueError("Connector names must be unique.")
     return validated
 
 
-def save_connector_configs(items: list[dict[str, Any]],
-                           path: str | Path | None = None) -> None:
-    if not isinstance(items, list):
-        raise ValueError("Connector configuration must be a list.")
-    validated = [validate_connector(item) for item in items]
-    names = [item["name"].casefold() for item in validated]
-    if len(names) != len(set(names)):
-        raise ValueError("Connector names must be unique.")
+def load_connector_configs(path: str | Path | None = None) -> list[dict[str, Any]]:
     config_path = Path(path) if path else default_config_path()
-    config_path.parent.mkdir(parents=True, exist_ok=True)
-    config_path.write_text(json.dumps(validated, indent=2) + "\n", encoding="utf-8")
+    try:
+        if not config_path.exists():
+            return []
+        if config_path.stat().st_size > MAX_CONFIG_BYTES:
+            raise ValueError("Connector configuration exceeds the 256 KiB limit.")
+        raw = json.loads(config_path.read_text(encoding="utf-8"))
+        return _validate_collection(raw)
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError("Connector configuration could not be read.") from error
+
+
+def save_connector_configs(items: list[dict[str, Any]], path: str | Path | None = None) -> None:
+    validated = _validate_collection(items)
+    config_path = Path(path) if path else default_config_path()
+    encoded = json.dumps(validated, indent=2, ensure_ascii=False) + "\n"
+    if len(encoded.encode("utf-8")) > MAX_CONFIG_BYTES:
+        raise ValueError("Connector configuration exceeds the 256 KiB limit.")
+    temporary_path = None
+    try:
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=config_path.parent,
+            prefix=f".{config_path.name}.", suffix=".tmp", delete=False,
+        ) as handle:
+            temporary_path = Path(handle.name)
+            handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
+        if os.name != "nt":
+            os.chmod(temporary_path, 0o600)
+        os.replace(temporary_path, config_path)
+    except OSError as error:
+        raise ValueError("Connector configuration could not be saved.") from error
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
