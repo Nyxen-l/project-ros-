@@ -3,9 +3,11 @@
 Install the MCP extra to enable these transports:
     python -m pip install -e ".[mcp]"
 """
+
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import AsyncIterator, Mapping
+from urllib.parse import urlsplit
 
 
 @dataclass(frozen=True)
@@ -23,29 +25,45 @@ class MCPServerConfig:
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("MCP server name cannot be empty.")
-        if not isinstance(self.args, tuple) or not all(isinstance(x, str) for x in self.args):
-            raise TypeError("MCP arguments must be a tuple of strings.")
+        if not isinstance(self.args, tuple) or len(self.args) > 64 or not all(isinstance(x, str) for x in self.args):
+            raise TypeError("MCP arguments must be a tuple of at most 64 strings.")
         if not isinstance(self.env, Mapping) or not isinstance(self.headers, Mapping):
             raise TypeError("MCP environment and headers must be mappings.")
         if self.transport not in {"stdio", "http"}:
             raise ValueError("MCP transport must be 'stdio' or 'http'.")
-        if self.transport == "stdio" and not self.command:
-            raise ValueError("stdio MCP servers require an executable command.")
-        if self.transport == "http" and not self.url:
-            raise ValueError("HTTP MCP servers require a URL.")
+        if self.transport == "stdio":
+            if not isinstance(self.command, str) or not self.command.strip():
+                raise ValueError("stdio MCP servers require an executable command.")
+            if any(ord(char) < 32 or ord(char) == 127 for char in self.command):
+                raise ValueError("MCP command cannot contain control characters.")
         if self.transport == "http":
-            from urllib.parse import urlparse
-            parsed = urlparse(self.url)
-            if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
-                raise ValueError("Remote MCP servers must use HTTPS without embedded credentials.")
-            if parsed.fragment:
-                raise ValueError("Remote MCP URLs cannot contain fragments.")
-        if any(not isinstance(key, str) or not isinstance(value, str)
-               for key, value in self.env.items()):
-            raise TypeError("MCP environment values must be strings.")
-        if any(not isinstance(key, str) or not isinstance(value, str)
-               for key, value in self.headers.items()):
-            raise TypeError("MCP HTTP headers must be strings.")
+            if not isinstance(self.url, str) or len(self.url) > 4096:
+                raise ValueError("HTTP MCP servers require a valid HTTPS URL.")
+            try:
+                parsed = urlsplit(self.url)
+                port = parsed.port
+            except ValueError as exc:
+                raise ValueError("Remote MCP URL is invalid.") from exc
+            if (
+                parsed.scheme.lower() != "https"
+                or not parsed.hostname
+                or (port is not None and not 1 <= port <= 65535)
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.query
+                or parsed.fragment
+            ):
+                raise ValueError("Remote MCP servers require credential-free HTTPS URLs without query or fragment.")
+        for key, value in self.env.items():
+            if not isinstance(key, str) or not isinstance(value, str):
+                raise TypeError("MCP environment values must be strings.")
+            if not key or "=" in key or any(ord(char) < 32 or ord(char) == 127 for char in key):
+                raise ValueError("MCP environment variable names are invalid.")
+        for key, value in self.headers.items():
+            if not isinstance(key, str) or not isinstance(value, str):
+                raise TypeError("MCP HTTP headers must be strings.")
+            if not key or any(char in key + value for char in "\r\n"):
+                raise ValueError("MCP HTTP headers cannot contain line breaks.")
 
 
 def _load_mcp():
@@ -62,9 +80,7 @@ def _load_mcp():
 
 
 @asynccontextmanager
-async def connect_mcp_stdio(
-    config: MCPServerConfig,
-) -> AsyncIterator[object]:
+async def connect_mcp_stdio(config: MCPServerConfig) -> AsyncIterator[object]:
     """Start and manage a configured local MCP server over stdio."""
     if config.transport != "stdio":
         raise ValueError("connect_mcp_stdio requires a stdio configuration.")
@@ -81,9 +97,7 @@ async def connect_mcp_stdio(
 
 
 @asynccontextmanager
-async def connect_mcp_http(
-    config: MCPServerConfig,
-) -> AsyncIterator[object]:
+async def connect_mcp_http(config: MCPServerConfig) -> AsyncIterator[object]:
     """Connect to a remote MCP server using Streamable HTTP over HTTPS."""
     if config.transport != "http":
         raise ValueError("connect_mcp_http requires an HTTP configuration.")
