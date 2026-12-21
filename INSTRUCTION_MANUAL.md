@@ -9,7 +9,9 @@
 
 ## 2. Install and launch
 
-For a one-command Windows setup, run `Set-ExecutionPolicy -Scope Process Bypass` if PowerShell blocks local scripts, then run `./install.ps1`. Use `./install.ps1 -WithMcp` to install optional MCP support, or `./install.ps1 -NoLaunch` to install without opening the launcher.\n\nManual setup from the repository folder in PowerShell:
+For a one-command Windows setup, run `Set-ExecutionPolicy -Scope Process Bypass` if PowerShell blocks local scripts, then run `./install.ps1`. Use `./install.ps1 -WithMcp` to install optional MCP support, or `./install.ps1 -NoLaunch` to install without opening the launcher.
+
+Manual setup from the repository folder in PowerShell:
 
 ```powershell
 py -3 -m venv .venv
