@@ -73,7 +73,11 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
                     provider_name, model=model, base_url=base_url
                 )
                 self.provider_ready = True
-            except ProviderError:
+            except Exception as error:
+                import logging
+                logging.getLogger(__name__).warning(
+                    "ROSE provider configuration is unavailable: %s", error
+                )
                 provider = _UnavailableProvider()
                 self.provider_ready = False
             self.session = AssistantSession(provider, system_prompt=SYSTEM_PROMPT, event_bus=self.bus)
