@@ -6,6 +6,7 @@
 - Added a permission-first connector runtime: discovered tools are not automatically approved; destructive and unknown-risk tools remain blocked.
 - Hardened MCP and direct REST endpoint validation, response size limits, and safe error reporting. Conversational MCP tool routing remains future work.
 - Added a one-command Windows installer with optional MCP support and a no-launch mode; ignored generated launcher, connector, and character preferences in Git.
+- Added Ollama model discovery, a CLI health check, and a launcher button to verify the local service and show installed models.
 
 ## 2026-12-21
 
