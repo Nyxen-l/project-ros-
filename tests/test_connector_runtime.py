@@ -79,6 +79,22 @@ class ConnectorRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("secret", str(statuses))
         await runtime.close()
 
+    async def test_close_preserves_sessions_owned_by_another_manager_user(self):
+        from rose.connectors.manager import ConnectorManager
+        manager = ConnectorManager()
+        existing = FakeSession()
+        manager.attach("existing", existing)
+        context = FakeContext(FakeSession())
+        runtime = ConnectorRuntime(
+            [{"name": "remote", "transport": "http", "url": "https://example.test/mcp"}],
+            manager=manager,
+        )
+        with patch("rose.connectors.runtime.connect_mcp_http", return_value=context):
+            await runtime.start()
+        await runtime.close()
+        self.assertEqual(manager.servers, ("existing",))
+        self.assertTrue(context.closed)
+
 
 if __name__ == "__main__":
     unittest.main()
