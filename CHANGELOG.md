@@ -2,6 +2,12 @@
 
 ## 2026-12-21
 
+- Added launcher management for local stdio and remote HTTPS MCP connectors, bounded atomic connector configuration storage, and an explicit connectivity/discovery check command.
+- Added a permission-first connector runtime: discovered tools are not automatically approved; destructive and unknown-risk tools remain blocked.
+- Hardened MCP and direct REST endpoint validation, response size limits, and safe error reporting. Conversational MCP tool routing remains future work.
+
+## 2026-12-21
+
 - Hardened launcher and character configuration loading so malformed or unreadable TOML falls back to safe defaults with a warning.
 - Connected terminal chat to the configured OpenAI/Ollama provider factory and saved launcher preferences.
 - Removed inherited OpenAI credentials from Ollama child processes and retain entered API keys only after a successful process launch.
