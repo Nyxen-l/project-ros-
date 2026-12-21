@@ -69,7 +69,7 @@ class ConnectorConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "connectors.json"
             path.write_text("{", encoding="utf-8")
-            with self.assertRaises(json.JSONDecodeError):
+            with self.assertRaisesRegex(ValueError, "could not be read"):
                 load_connector_configs(path)
 
 
