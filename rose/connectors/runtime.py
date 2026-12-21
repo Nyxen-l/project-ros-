@@ -52,6 +52,7 @@ class ConnectorRuntime:
                 if not item.get("enabled", True):
                     continue
                 name = str(item.get("name", "")).strip()
+                attached = False
                 try:
                     if item.get("transport") == "stdio":
                         config = MCPServerConfig(
@@ -71,6 +72,7 @@ class ConnectorRuntime:
                     else:
                         raise ValueError("unsupported transport")
                     self.manager.attach(name, session)
+                    attached = True
                     tools = await self.manager.discover_tools(name)
                     names = tuple(
                         str(getattr(tool, "name", ""))
@@ -79,7 +81,8 @@ class ConnectorRuntime:
                     )
                     statuses.append(ConnectorStatus(name, True, names))
                 except Exception as error:
-                    self.manager.detach(name)
+                    if attached:
+                        self.manager.detach(name)
                     statuses.append(ConnectorStatus(name, False, error=type(error).__name__))
             self._stack = stack
             self._statuses = tuple(statuses)
