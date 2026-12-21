@@ -63,9 +63,11 @@ python -m unittest discover -v
 
 Tests use mocked providers and do not make live API requests.
 
-## 6. Conversation display
+## 6. Conversation history and privacy
 
-Desktop chat messages show a compact local-time (24-hour) timestamp beside the speaker label. Provider and request failures use a distinct ERROR label and error-colored bubble. Timestamps are presentation-only and are not sent to the AI provider or stored in conversation history.
+The desktop HUD saves the active conversation locally so it can be restored the next time ROSE starts. The file is stored in the current user's application-data directory (`%LOCALAPPDATA%\\ProjectROSE\\conversation.json` on Windows, `~/Library/Application Support/ProjectROSE/conversation.json` on macOS, or `$XDG_DATA_HOME/project-rose/conversation.json` on Linux). The file contains only user and assistant messages, not the system prompt or API credentials. It is ordinary local JSON, not encrypted; do not use it for secrets. Select **New conversation** to clear the saved transcript. If the file is damaged or cannot be read, ROSE starts with an empty conversation and logs a warning.
+
+Desktop chat messages show a compact local-time (24-hour) timestamp beside the speaker label. Provider and request failures use a distinct ERROR label and error-colored bubble. Timestamps are presentation-only and are not sent to the AI provider.
 
 ## 7. Action safety policy
 
@@ -73,7 +75,7 @@ The current action policy is a permission-checking foundation only; it does not 
 
 ## 8. Current limitations
 
-Microphone capture, speech recognition, TTS playback, persistent chat storage, and computer-action execution are not implemented. The launcher, desktop session, and terminal chat use the shared provider factory, so selecting Ollama starts the local adapter without requiring an OpenAI API key. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
+Microphone capture, speech recognition, TTS playback, and computer-action execution are not implemented. The launcher, desktop session, and terminal chat use the shared provider factory, so selecting Ollama starts the local adapter without requiring an OpenAI API key. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
 
 ## 9. Safety
 
