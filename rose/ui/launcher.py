@@ -100,6 +100,12 @@ def launch_launcher() -> int:
             self.connector_check_process.readyReadStandardError.connect(self.read_connector_check_output)
             self.connector_check_process.finished.connect(self.connector_check_finished)
             self.connector_check_process.errorOccurred.connect(self.connector_check_error)
+            self.ollama_check_process = QProcess(self)
+            self.ollama_check_output = []
+            self.ollama_check_process.readyReadStandardOutput.connect(self.read_ollama_check_output)
+            self.ollama_check_process.readyReadStandardError.connect(self.read_ollama_check_output)
+            self.ollama_check_process.finished.connect(self.ollama_check_finished)
+            self.ollama_check_process.errorOccurred.connect(self.ollama_check_error)
             self.character_config = load_character_config(self.root_dir / "character_config.local.toml")
             self.launcher_config = load_launcher_settings()
             try:
@@ -246,6 +252,9 @@ def launch_launcher() -> int:
             self.status = QLabel("CONFIGURATION READY")
             self.status.setObjectName("status")
             actions.addWidget(self.status, 1)
+            test_ollama_button = QPushButton("Test Ollama")
+            test_ollama_button.clicked.connect(self.check_ollama)
+            actions.addWidget(test_ollama_button)
             folder_button = QPushButton("Open config folder")
             folder_button.clicked.connect(
                 lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.root_dir)))
@@ -397,6 +406,48 @@ def launch_launcher() -> int:
             else:
                 self.status.setText("CONNECTOR CHECK NEEDS ATTENTION")
                 QMessageBox.warning(self, "Connector check", details or "The connector check could not complete.")
+
+        def check_ollama(self):
+            if self.ollama_check_process.state() != QProcess.ProcessState.NotRunning:
+                self.status.setText("OLLAMA CHECK ALREADY RUNNING")
+                return
+            if not self.save_settings():
+                return
+            self.ollama_check_output.clear()
+            self.ollama_check_process.setWorkingDirectory(str(self.root_dir))
+            self.ollama_check_process.start(
+                sys.executable, ["-m", "rose", "--ollama-check"]
+            )
+            self.status.setText("CHECKING LOCAL OLLAMA SERVICE...")
+
+        def read_ollama_check_output(self):
+            output = bytes(self.ollama_check_process.readAllStandardOutput()).decode(
+                "utf-8", errors="replace"
+            )
+            errors = bytes(self.ollama_check_process.readAllStandardError()).decode(
+                "utf-8", errors="replace"
+            )
+            if output:
+                self.ollama_check_output.append(output)
+            if errors:
+                self.ollama_check_output.append(errors)
+
+        def ollama_check_finished(self, exit_code, exit_status):
+            self.read_ollama_check_output()
+            details = "".join(self.ollama_check_output).strip()
+            if exit_code == 0:
+                self.status.setText("OLLAMA CHECK COMPLETE")
+                QMessageBox.information(self, "Ollama check", details or "Ollama is reachable.")
+            else:
+                self.status.setText("OLLAMA CHECK NEEDS ATTENTION")
+                QMessageBox.warning(self, "Ollama check", details or "Ollama could not be reached.")
+
+        def ollama_check_error(self, process_error):
+            if process_error == QProcess.ProcessError.FailedToStart:
+                self.status.setText("OLLAMA CHECK COULD NOT START")
+                QMessageBox.warning(
+                    self, "Ollama check", "ROSE could not start the Ollama check process."
+                )
 
         def save_settings(self) -> bool:
             try:
