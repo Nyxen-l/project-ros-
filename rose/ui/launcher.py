@@ -70,7 +70,7 @@ def save_launcher_settings(model: str, path: str | Path | None = None, *, provid
 def launch_launcher() -> int:
     """Show the ROSE launcher. PyQt6 remains an optional dependency."""
     try:
-        from PyQt6.QtCore import QTimer, QUrl, Qt
+        from PyQt6.QtCore import QProcess, QTimer, QUrl, Qt
         from PyQt6.QtGui import QFont, QDesktopServices
         from PyQt6.QtWidgets import (
             QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
@@ -94,6 +94,11 @@ def launch_launcher() -> int:
             self.resize(760, 620)
             self.root_dir = project_root()
             self.process: subprocess.Popen | None = None
+            self.connector_check_process = QProcess(self)
+            self.connector_check_output = []
+            self.connector_check_process.readyReadStandardOutput.connect(self.read_connector_check_output)
+            self.connector_check_process.readyReadStandardError.connect(self.read_connector_check_output)
+            self.connector_check_process.finished.connect(self.connector_check_finished)
             self.character_config = load_character_config(self.root_dir / "character_config.toml")
             self.launcher_config = load_launcher_settings()
             try:
@@ -223,8 +228,11 @@ def launch_launcher() -> int:
             add_connector_button.clicked.connect(self.add_connector)
             remove_connector_button = QPushButton("Remove selected")
             remove_connector_button.clicked.connect(self.remove_connector)
+            check_connectors_button = QPushButton("Test enabled connectors")
+            check_connectors_button.clicked.connect(self.check_connectors)
             connector_actions.addWidget(add_connector_button)
             connector_actions.addWidget(remove_connector_button)
+            connector_actions.addWidget(check_connectors_button)
             connectors_layout.addLayout(connector_actions)
             self.refresh_connector_list()
 
@@ -346,6 +354,41 @@ def launch_launcher() -> int:
             self.connector_items.pop(row)
             self.refresh_connector_list()
             self.status.setText("CONNECTOR REMOVED — SAVE SETTINGS")
+
+        def check_connectors(self):
+            if self.connector_check_process.state() != QProcess.ProcessState.NotRunning:
+                self.status.setText("CONNECTOR CHECK ALREADY RUNNING")
+                return
+            if not self.save_settings():
+                return
+            self.connector_check_output.clear()
+            self.connector_check_process.setWorkingDirectory(str(self.root_dir))
+            self.connector_check_process.start(
+                sys.executable, ["-m", "rose", "--connectors-check"]
+            )
+            self.status.setText("CHECKING ENABLED CONNECTORS...")
+
+        def read_connector_check_output(self):
+            output = bytes(self.connector_check_process.readAllStandardOutput()).decode(
+                "utf-8", errors="replace"
+            )
+            errors = bytes(self.connector_check_process.readAllStandardError()).decode(
+                "utf-8", errors="replace"
+            )
+            if output:
+                self.connector_check_output.append(output)
+            if errors:
+                self.connector_check_output.append(errors)
+
+        def connector_check_finished(self, exit_code, exit_status):
+            self.read_connector_check_output()
+            details = "".join(self.connector_check_output).strip()
+            if exit_code == 0:
+                self.status.setText("CONNECTOR CHECK COMPLETE")
+                QMessageBox.information(self, "Connector check", details or "No enabled connectors are configured.")
+            else:
+                self.status.setText("CONNECTOR CHECK NEEDS ATTENTION")
+                QMessageBox.warning(self, "Connector check", details or "The connector check could not complete.")
 
         def save_settings(self) -> bool:
             try:
