@@ -19,6 +19,7 @@ class OpenAIChatProvider:
     """
 
     endpoint = "https://api.openai.com/v1/chat/completions"
+    MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 
     def __init__(
         self,
@@ -105,7 +106,7 @@ class OpenAIChatProvider:
 
         try:
             with urlopen(request, timeout=self.timeout) as response:
-                raw_response = response.read()
+                raw_response = response.read(self.MAX_RESPONSE_BYTES + 1)
         except HTTPError as error:
             raise ProviderError(
                 f"OpenAI request failed with HTTP {error.code}."
@@ -115,6 +116,8 @@ class OpenAIChatProvider:
                 "Could not connect to OpenAI. Check the network and try again."
             ) from None
 
+        if len(raw_response) > self.MAX_RESPONSE_BYTES:
+            raise ProviderError("OpenAI response exceeded the 4 MiB size limit.")
         try:
             data = json.loads(raw_response)
         except (UnicodeDecodeError, json.JSONDecodeError):
