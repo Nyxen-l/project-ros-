@@ -28,9 +28,14 @@ class CharacterConfig:
 def load_character_config(path: str | Path | None = None) -> CharacterConfig:
     """Load settings safely; invalid files fall back to defaults."""
     if path is None:
-        working_copy = Path.cwd() / "character_config.toml"
-        project_copy = Path(__file__).resolve().parents[2] / "character_config.toml"
-        config_path = working_copy if working_copy.exists() else project_copy
+        project_root = Path(__file__).resolve().parents[2]
+        candidates = (
+            Path.cwd() / "character_config.local.toml",
+            Path.cwd() / "character_config.toml",
+            project_root / "character_config.local.toml",
+            project_root / "character_config.toml",
+        )
+        config_path = next((candidate for candidate in candidates if candidate.exists()), candidates[-1])
     else:
         config_path = Path(path)
     if not config_path.exists():
