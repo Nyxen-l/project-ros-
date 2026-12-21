@@ -25,7 +25,7 @@ The launcher is the recommended entry point. Saving valid settings now returns s
 - **Save settings** to persist preferences.
 - **Open config folder** to open the project folder containing the settings files.
 
-Direct modes remain available: `python -m rose --desktop` for the HUD and `python -m rose --chat` for terminal chat.
+Direct modes remain available: `python -m rose --desktop` for the HUD and `python -m rose --chat` for terminal chat. Terminal chat now uses the configured OpenAI or Ollama provider and the saved launcher preferences when provider environment variables are not set.
 
 ## 3. Settings and credentials
 
@@ -35,7 +35,7 @@ The launcher stores non-secret preferences in:
 
 The API key field is masked. A key entered there is passed to the launched ROSE desktop process through its environment and is cleared from the field after launch. It is never saved to disk. Alternatively, set `OPENAI_API_KEY` in the environment before starting the launcher. The launcher does not read or write a `.env` file.
 
-The selected provider, model, and endpoint are passed to the desktop process as `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL`. The desktop startup path constructs the selected adapter through the shared provider factory and passes it to `AssistantSession`. Existing model-only settings default to OpenAI for backward compatibility. The provider reads environment settings from a mapping; malformed configuration is rejected with a sanitized provider error. `OPENAI_TIMEOUT_SECONDS` defaults to 30 seconds and must be a positive finite number. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
+The selected provider, model, and endpoint are passed to the desktop process as `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL`. If Ollama is selected, the launcher removes any inherited OpenAI API key from the child process environment. The desktop startup path constructs the selected adapter through the shared provider factory and passes it to `AssistantSession`. Existing model-only settings default to OpenAI for backward compatibility. The provider reads environment settings from a mapping; malformed configuration is rejected with a sanitized provider error. `OPENAI_TIMEOUT_SECONDS` defaults to 30 seconds and must be a positive finite number. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
 
 ## 4. Provider development interface
 
@@ -51,7 +51,7 @@ provider = create_provider("ollama", model="your-local-model")
 
 A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama endpoint configuration accepts valid HTTP(S) base URLs only; embedded credentials, query strings, and URL fragments are rejected before connecting. Keep authentication material out of the endpoint field.
 
-Ollama. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher now exposes OpenAI and Ollama selection and passes the saved configuration into the desktop session. OpenAI credentials remain environment-only and are never saved.
+Ollama. The launcher and terminal chat both use the selected Ollama adapter. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher now exposes OpenAI and Ollama selection and passes the saved configuration into the desktop session. OpenAI credentials remain environment-only and are never saved.
 
 ## 5. Tests
 
