@@ -100,7 +100,7 @@ def launch_launcher() -> int:
             self.connector_check_process.readyReadStandardError.connect(self.read_connector_check_output)
             self.connector_check_process.finished.connect(self.connector_check_finished)
             self.connector_check_process.errorOccurred.connect(self.connector_check_error)
-            self.character_config = load_character_config(self.root_dir / "character_config.toml")
+            self.character_config = load_character_config(self.root_dir / "character_config.local.toml")
             self.launcher_config = load_launcher_settings()
             try:
                 self.connector_items = load_connector_configs(self.root_dir / "connectors.json")
@@ -412,7 +412,7 @@ def launch_launcher() -> int:
                     f"voice_sync = {str(self.voice_sync.isChecked()).lower()}\n"
                     f"animation_intensity = {self.intensity.value():.2f}\n"
                 )
-                (self.root_dir / "character_config.toml").write_text(config, encoding="utf-8")
+                (self.root_dir / "character_config.local.toml").write_text(config, encoding="utf-8")
                 save_connector_configs(self.connector_items, self.root_dir / "connectors.json")
             except (OSError, ValueError) as error:
                 QMessageBox.critical(self, "Could not save settings", str(error))
