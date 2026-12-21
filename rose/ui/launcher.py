@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -221,7 +222,7 @@ def launch_launcher() -> int:
             self.connector_command = QLineEdit()
             self.connector_command.setPlaceholderText("e.g. npx")
             self.connector_args = QLineEdit()
-            self.connector_args.setPlaceholderText("Space-separated arguments")
+            self.connector_args.setPlaceholderText('JSON array, e.g. ["-y", "server", "C:\\\\Folder"]')
             self.connector_url = QLineEdit()
             self.connector_url.setPlaceholderText("https://server.example/mcp")
             connector_form.addRow("Connector name", self.connector_name)
@@ -333,11 +334,15 @@ def launch_launcher() -> int:
         def add_connector(self):
             try:
                 if self.connector_transport.currentText() == "stdio":
+                    raw_args = self.connector_args.text().strip()
+                    args = json.loads(raw_args) if raw_args else []
+                    if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
+                        raise ValueError("Local MCP arguments must be a JSON array of strings.")
                     connector = validate_connector({
                         "name": self.connector_name.text(),
                         "transport": "stdio",
                         "command": self.connector_command.text(),
-                        "args": self.connector_args.text().split(),
+                        "args": args,
                         "enabled": True,
                     })
                 else:
