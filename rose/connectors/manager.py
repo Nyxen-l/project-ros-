@@ -34,7 +34,7 @@ class ConnectorManager:
 
     def __init__(self) -> None:
         self._sessions: dict[str, ToolSession] = {}
-        self._tools: dict[tuple[str, str], ConnectorTool] = {}
+        self._tools: dict[tuple[str, str], ConnectorTool] = {}\n        self._discovered: dict[str, set[str]] = {}
 
     @property
     def servers(self) -> tuple[str, ...]:
@@ -44,10 +44,10 @@ class ConnectorManager:
         self._validate_server_name(server)
         if server in self._sessions:
             raise ValueError(f"Connector server {server!r} is already attached.")
-        self._sessions[server] = session
+        self._sessions[server] = session\n        self._discovered[server] = set()
 
     def detach(self, server: str) -> None:
-        self._sessions.pop(server, None)
+        self._sessions.pop(server, None)\n        self._discovered.pop(server, None)
         for key in tuple(self._tools):
             if key[0] == server:
                 del self._tools[key]
