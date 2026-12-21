@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21
+
+- Corrected the instruction manual to match the implemented OpenAI/Ollama launcher selection and desktop startup integration. Documented remaining local-service discovery, installed-model listing, and connection-test limitations.
+
 ## 2026-12-20
 
 - Hardened Ollama endpoint validation with structured HTTP(S) URL parsing. Reject malformed hosts/ports, embedded credentials, query strings, and fragments before any network request; added regression coverage for accepted and rejected endpoints.
