@@ -39,6 +39,28 @@ class EntrypointTests(unittest.TestCase):
         self.assertEqual(main([], output_fn=output.append), 0)
         self.assertIn("Run with --launcher", output[0])
 
+    def test_connectors_check_reports_discovered_tools_without_approving(self):
+        from types import SimpleNamespace
+        class FakeRuntime:
+            def __init__(self, configs):
+                self.configs = configs
+                self.closed = False
+            async def start(self):
+                return (SimpleNamespace(name="docs", connected=True, discovered_tools=("search",), error=None),)
+            async def close(self):
+                self.closed = True
+        output = []
+        with patch("rose.connectors.config.load_connector_configs", return_value=[{"name": "docs"}]), \
+             patch("rose.connectors.runtime.ConnectorRuntime", FakeRuntime):
+            self.assertEqual(main(["--connectors-check"], output_fn=output.append), 0)
+        self.assertIn("discovered: search (not approved)", output[0])
+
+    def test_connectors_check_reports_empty_configuration(self):
+        output = []
+        with patch("rose.connectors.config.load_connector_configs", return_value=[]):
+            self.assertEqual(main(["--connectors-check"], output_fn=output.append), 0)
+        self.assertIn("No enabled MCP connectors", output[0])
+
     def test_version_flag_prints_package_version(self):
         output = io.StringIO()
         with redirect_stdout(output):
