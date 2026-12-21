@@ -6,7 +6,9 @@ from collections.abc import Callable, Sequence
 from rose import __version__
 from rose.core.assistant import AssistantSession
 from rose.core.providers import ProviderError
-from rose.providers.openai import OpenAIChatProvider
+import os
+from rose.providers.factory import create_provider
+from rose.ui.launcher import load_launcher_settings
 
 DEFAULT_SYSTEM_PROMPT = (
     "You are ROSE, a helpful and careful desktop assistant. "
@@ -59,7 +61,12 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
             return 2
     if args.chat:
         try:
-            provider = OpenAIChatProvider.from_env()
+            settings = load_launcher_settings()
+            provider = create_provider(
+                os.environ.get("ROSE_PROVIDER", settings["provider"]),
+                model=os.environ.get("ROSE_MODEL") or settings["model"],
+                base_url=os.environ.get("ROSE_BASE_URL", settings["base_url"]),
+            )
         except ProviderError as error:
             report_error = error_fn or (lambda message: print(message, file=sys.stderr))
             report_error(f"ROSE could not start chat: {error}")
