@@ -6,6 +6,7 @@ from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from typing import Any, Mapping
 
+from rose.connectors.config import validate_connector
 from rose.connectors.manager import ConnectorManager
 from rose.connectors.mcp import MCPServerConfig, connect_mcp_http, connect_mcp_stdio
 
@@ -27,7 +28,11 @@ class ConnectorRuntime:
     """
 
     def __init__(self, configs: list[Mapping[str, Any]], manager: ConnectorManager | None = None):
-        self.configs = tuple(configs)
+        validated = [validate_connector(dict(item)) for item in configs]
+        names = [item["name"].casefold() for item in validated]
+        if len(names) != len(set(names)):
+            raise ValueError("Connector names must be unique.")
+        self.configs = tuple(validated)
         self.manager = manager or ConnectorManager()
         self._stack: AsyncExitStack | None = None
         self._statuses: tuple[ConnectorStatus, ...] = ()
