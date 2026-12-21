@@ -63,18 +63,18 @@ python -m unittest discover -v
 
 Tests use mocked providers and do not make live API requests.
 
-## 6. Conversation display
+## 6. Conversation history and display\n\nThe desktop saves the most recent 40 user/assistant messages as UTF-8 JSON in the current user's application-data folder: `%LOCALAPPDATA%\\ProjectROSE\\conversation.json` on Windows, `~/Library/Application Support/ProjectROSE/conversation.json` on macOS, or `$XDG_DATA_HOME/project-rose/conversation.json` on Linux (default `~/.local/share/project-rose/conversation.json`). The previous conversation is restored when the desktop starts. **New conversation** clears the saved transcript.\n\nThe file is local plaintext, not encrypted. Do not put passwords, API keys, or other secrets in chat. System prompts and provider credentials are not saved. The store validates its format, caps the file at 1 MiB and the transcript at 40 messages, writes via atomic replacement, and restricts file permissions on POSIX systems.\n\n## 7. Conversation display
 
 Desktop chat messages show a compact local-time (24-hour) timestamp beside the speaker label. Provider and request failures use a distinct ERROR label and error-colored bubble. Timestamps are presentation-only and are not sent to the AI provider or stored in conversation history.
 
-## 7. Action safety policy
+## 8. Action safety policy
 
 The current action policy is a permission-checking foundation only; it does not execute computer actions. Callers must classify proposals with an `ActionRisk` enum value. Raw strings such as `"read_only"` are rejected rather than interpreted as permission classifications. Read-only actions are permitted, reversible actions require an explicit boolean confirmation, and destructive or unknown actions remain blocked.
 
-## 8. Current limitations
+## 9. Current limitations
 
-Microphone capture, speech recognition, TTS playback, persistent chat storage, and computer-action execution are not implemented. The launcher and desktop startup support selecting the Ollama adapter, but automatic local-service discovery, installed-model listing, and an in-launcher connection test are not implemented. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
+Microphone capture, speech recognition, TTS playback, and computer-action execution are not implemented. The launcher and desktop startup support selecting the Ollama adapter, but automatic local-service discovery, installed-model listing, and an in-launcher connection test are not implemented. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
 
-## 9. Safety
+## 10. Safety
 
 Keep API keys private. Do not commit credentials, webhook URLs, or personal information. ROSE does not execute computer actions in the current release.
