@@ -82,7 +82,7 @@ def validate_connector(item: dict[str, Any]) -> dict[str, Any]:
         for header, variable in headers_env.items():
             if (
                 not isinstance(header, str) or not header.strip()
-                or any(char in header for char in "\\r\\n")
+                or any(char in header for char in "\r\n")
                 or not isinstance(variable, str)
                 or not variable.strip()
                 or not variable.replace("_", "a").isalnum()
