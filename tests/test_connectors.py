@@ -12,7 +12,7 @@ class FakeSession:
         self.called = []
 
     async def list_tools(self):
-        return SimpleNamespace(tools=[SimpleNamespace(name="read_file")])
+        return SimpleNamespace(tools=[\n            SimpleNamespace(name="read_file"),\n            SimpleNamespace(name="write_file"),\n            SimpleNamespace(name="delete_everything"),\n        ])
 
     async def call_tool(self, name, arguments):
         self.called.append((name, arguments))
