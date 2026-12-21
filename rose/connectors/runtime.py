@@ -1,0 +1,93 @@
+"""Lifecycle manager for explicitly enabled MCP connector sessions."""
+
+from __future__ import annotations
+
+from contextlib import AsyncExitStack
+from dataclasses import dataclass
+from typing import Any, Mapping
+
+from rose.connectors.manager import ConnectorManager
+from rose.connectors.mcp import MCPServerConfig, connect_mcp_http, connect_mcp_stdio
+
+
+@dataclass(frozen=True)
+class ConnectorStatus:
+    name: str
+    connected: bool
+    discovered_tools: tuple[str, ...] = ()
+    error: str | None = None
+
+
+class ConnectorRuntime:
+    """Connect configured MCP servers without granting tool execution rights.
+
+    Call start only after an explicit user action. Discovery is read-only;
+    every discovered tool remains blocked until an application explicitly
+    approves it through ConnectorManager.approve_tool.
+    """
+
+    def __init__(self, configs: list[Mapping[str, Any]], manager: ConnectorManager | None = None):
+        self.configs = tuple(configs)
+        self.manager = manager or ConnectorManager()
+        self._stack: AsyncExitStack | None = None
+        self._statuses: tuple[ConnectorStatus, ...] = ()
+
+    @property
+    def statuses(self) -> tuple[ConnectorStatus, ...]:
+        return self._statuses
+
+    async def start(self) -> tuple[ConnectorStatus, ...]:
+        if self._stack is not None:
+            return self._statuses
+        stack = AsyncExitStack()
+        await stack.__aenter__()
+        statuses: list[ConnectorStatus] = []
+        try:
+            for item in self.configs:
+                if not item.get("enabled", True):
+                    continue
+                name = str(item.get("name", "")).strip()
+                try:
+                    if item.get("transport") == "stdio":
+                        config = MCPServerConfig(
+                            name=name,
+                            transport="stdio",
+                            command=item.get("command"),
+                            args=tuple(item.get("args", ())),
+                        )
+                        session = await stack.enter_async_context(connect_mcp_stdio(config))
+                    elif item.get("transport") == "http":
+                        config = MCPServerConfig(
+                            name=name,
+                            transport="http",
+                            url=item.get("url"),
+                        )
+                        session = await stack.enter_async_context(connect_mcp_http(config))
+                    else:
+                        raise ValueError("unsupported transport")
+                    self.manager.attach(name, session)
+                    tools = await self.manager.discover_tools(name)
+                    names = tuple(
+                        str(getattr(tool, "name", ""))
+                        for tool in tools
+                        if isinstance(getattr(tool, "name", None), str)
+                    )
+                    statuses.append(ConnectorStatus(name, True, names))
+                except Exception as error:
+                    self.manager.detach(name)
+                    statuses.append(ConnectorStatus(name, False, error=type(error).__name__))
+            self._stack = stack
+            self._statuses = tuple(statuses)
+            return self._statuses
+        except BaseException:
+            await stack.aclose()
+            raise
+
+    async def close(self) -> None:
+        if self._stack is None:
+            return
+        for server in self.manager.servers:
+            self.manager.detach(server)
+        stack, self._stack = self._stack, None
+        self._statuses = ()
+        await stack.aclose()
