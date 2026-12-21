@@ -52,6 +52,18 @@ class ConnectorRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(statuses, ())
         await runtime.close()
 
+    async def test_duplicate_names_are_rejected_before_connecting(self):
+        configs = [
+            {"name": "same", "transport": "http", "url": "https://one.example/mcp"},
+            {"name": "SAME", "transport": "http", "url": "https://two.example/mcp"},
+        ]
+        with self.assertRaisesRegex(ValueError, "unique"):
+            ConnectorRuntime(configs)
+
+    async def test_invalid_connector_config_is_rejected_before_connecting(self):
+        with self.assertRaises(ValueError):
+            ConnectorRuntime([{"name": "bad", "transport": "http", "url": "http://unsafe.example/mcp"}])
+
     async def test_connection_failure_is_reported_without_secret_text(self):
         configs = [{"name": "remote", "transport": "http", "url": "https://example.test/mcp"}]
         runtime = ConnectorRuntime(configs)
