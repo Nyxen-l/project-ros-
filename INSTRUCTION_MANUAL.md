@@ -34,7 +34,7 @@ Direct modes remain available: `python -m rose --desktop` for the HUD and `pytho
 
 The launcher stores non-secret preferences in:
 - `launcher_settings.toml` — provider (`openai` or `ollama`), model, and local endpoint.
-- `character_config.toml` — character visibility and animation settings.
+- `character_config.local.toml` — user-specific character visibility and animation settings.
 - `connectors.json` — enabled local stdio and remote HTTPS MCP server definitions (no credentials).
 
 The API key field is masked. A key entered there is passed to the launched ROSE desktop process through its environment and is cleared from the field after launch. It is never saved to disk. Alternatively, set `OPENAI_API_KEY` in the environment before starting the launcher. The launcher does not read or write a `.env` file.
