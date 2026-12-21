@@ -225,11 +225,14 @@ def launch_launcher() -> int:
             self.connector_args.setPlaceholderText('JSON array, e.g. ["-y", "server", "C:\\\\Folder"]')
             self.connector_url = QLineEdit()
             self.connector_url.setPlaceholderText("https://server.example/mcp")
+            self.connector_headers_env = QLineEdit()
+            self.connector_headers_env.setPlaceholderText('{"Authorization": "ROSE_DOCS_TOKEN"}')
             connector_form.addRow("Connector name", self.connector_name)
             connector_form.addRow("Transport", self.connector_transport)
             connector_form.addRow("Local executable", self.connector_command)
             connector_form.addRow("Local arguments", self.connector_args)
             connector_form.addRow("Remote HTTPS URL", self.connector_url)
+            connector_form.addRow("Auth header → env var JSON", self.connector_headers_env)
             connectors_layout.addLayout(connector_form)
             connector_actions = QHBoxLayout()
             add_connector_button = QPushButton("Add connector")
@@ -346,10 +349,15 @@ def launch_launcher() -> int:
                         "enabled": True,
                     })
                 else:
+                    raw_headers = self.connector_headers_env.text().strip()
+                    headers_env = json.loads(raw_headers) if raw_headers else {}
+                    if not isinstance(headers_env, dict):
+                        raise ValueError("Remote MCP auth mapping must be a JSON object.")
                     connector = validate_connector({
                         "name": self.connector_name.text(),
                         "transport": "http",
                         "url": self.connector_url.text(),
+                        "headers_env": headers_env,
                         "enabled": True,
                     })
                 if any(item["name"].casefold() == connector["name"].casefold()
