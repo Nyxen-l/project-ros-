@@ -20,7 +20,7 @@ python -m rose --launcher
 
 The launcher is the recommended entry point. Saving valid settings now returns success to the launch flow, so **Launch ROSE** proceeds to start the desktop HUD after saving. It provides:
 - **Launch ROSE** to start the animated chat HUD in a separate process.
-- **General & AI** to select the OpenAI model and optionally enter an API key.
+- **General & AI** to select OpenAI or Ollama, configure the model and local endpoint, and optionally enter an OpenAI API key for one launch.
 - **Character** to enable/disable the character and adjust animation quality, scale, position, voice-sync preference, and animation intensity.
 - **Save settings** to persist preferences.
 - **Open config folder** to open the project folder containing the settings files.
@@ -35,7 +35,7 @@ The launcher stores non-secret preferences in:
 
 The API key field is masked. A key entered there is passed to the launched ROSE desktop process through its environment and is cleared from the field after launch. It is never saved to disk. Alternatively, set `OPENAI_API_KEY` in the environment before starting the launcher. The launcher does not read or write a `.env` file.
 
-The selected provider, model, and endpoint are passed to the desktop process as `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL`. Existing model-only settings default to OpenAI for backward compatibility. The provider reads environment settings from a mapping; malformed configuration is rejected with a sanitized provider error. `OPENAI_TIMEOUT_SECONDS` defaults to 30 seconds and must be a positive finite number. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
+The selected provider, model, and endpoint are passed to the desktop process as `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL`. The desktop startup path constructs the selected adapter through the shared provider factory and passes it to `AssistantSession`. Existing model-only settings default to OpenAI for backward compatibility. The provider reads environment settings from a mapping; malformed configuration is rejected with a sanitized provider error. `OPENAI_TIMEOUT_SECONDS` defaults to 30 seconds and must be a positive finite number. Check the provider's current pricing and usage limits before sending requests; API usage may incur charges.
 
 ## 4. Provider development interface
 
@@ -73,7 +73,7 @@ The current action policy is a permission-checking foundation only; it does not 
 
 ## 8. Current limitations
 
-Microphone capture, speech recognition, TTS playback, persistent chat storage, and computer-action execution are not implemented. The Ollama adapter is available through the Python provider API but is not yet wired into the launcher or AssistantSession. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
+Microphone capture, speech recognition, TTS playback, persistent chat storage, and computer-action execution are not implemented. The launcher and desktop startup support selecting the Ollama adapter, but automatic local-service discovery, installed-model listing, and an in-launcher connection test are not implemented. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
 
 ## 9. Safety
 
