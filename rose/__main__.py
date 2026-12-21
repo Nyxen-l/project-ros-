@@ -81,7 +81,7 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
             from rose.providers.ollama import OllamaChatProvider
             settings = load_launcher_settings()
             model = os.environ.get("OLLAMA_MODEL") or (
-                settings["model"] if settings["provider"] == "ollama" else "qwen2.5:7b"
+                settings["model"] if settings["provider"] == "ollama" else "qwen2.5:3b"
             )
             base_url = os.environ.get("OLLAMA_BASE_URL", settings["base_url"])
             provider = OllamaChatProvider(model=model, base_url=base_url)
@@ -92,7 +92,7 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
             return 1
         if not models:
             output_fn("Ollama is reachable, but no local models are installed.")
-            output_fn("Install a model with: ollama pull qwen2.5:7b")
+            output_fn("Install a model with: ollama pull qwen2.5:3b")
         else:
             output_fn("Installed Ollama models: " + ", ".join(models))
             if model in models:
