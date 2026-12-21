@@ -89,10 +89,10 @@ def validate_connector(item: dict[str, Any]) -> dict[str, Any]:
                 or variable[0].isdigit()
             ):
                 raise ValueError("Remote MCP auth must map safe HTTP header names to environment variable names.")
-        return {
-            "name": name.strip(), "transport": "http", "url": url,
-            "headers_env": headers_env, "enabled": enabled,
-        }
+        result = {"name": name.strip(), "transport": "http", "url": url, "enabled": enabled}
+        if headers_env:
+            result["headers_env"] = headers_env
+        return result
     raise ValueError("Connector transport must be stdio or http.")
 
 
