@@ -76,7 +76,23 @@ def validate_connector(item: dict[str, Any]) -> dict[str, Any]:
                 "args": args, "enabled": enabled}
     if transport == "http":
         url = _validate_remote_url(item.get("url"))
-        return {"name": name.strip(), "transport": "http", "url": url, "enabled": enabled}
+        headers_env = item.get("headers_env", {})
+        if not isinstance(headers_env, dict) or len(headers_env) > 16:
+            raise ValueError("Remote MCP auth mapping must be an object with at most 16 headers.")
+        for header, variable in headers_env.items():
+            if (
+                not isinstance(header, str) or not header.strip()
+                or any(char in header for char in "\\r\\n")
+                or not isinstance(variable, str)
+                or not variable.strip()
+                or not variable.replace("_", "a").isalnum()
+                or variable[0].isdigit()
+            ):
+                raise ValueError("Remote MCP auth must map safe HTTP header names to environment variable names.")
+        return {
+            "name": name.strip(), "transport": "http", "url": url,
+            "headers_env": headers_env, "enabled": enabled,
+        }
     raise ValueError("Connector transport must be stdio or http.")
 
 
