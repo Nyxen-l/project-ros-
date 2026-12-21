@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import AsyncExitStack
+import os
 from dataclasses import dataclass
 from typing import Any, Mapping
 
@@ -64,10 +65,17 @@ class ConnectorRuntime:
                         )
                         session = await stack.enter_async_context(connect_mcp_stdio(config))
                     elif item.get("transport") == "http":
+                        headers = {}
+                        for header, variable in item.get("headers_env", {}).items():
+                            value = os.environ.get(variable)
+                            if not value:
+                                raise ValueError("A required connector auth environment variable is not set.")
+                            headers[header] = value
                         config = MCPServerConfig(
                             name=name,
                             transport="http",
                             url=item.get("url"),
+                            headers=headers,
                         )
                         session = await stack.enter_async_context(connect_mcp_http(config))
                     else:
