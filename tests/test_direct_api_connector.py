@@ -39,6 +39,28 @@ class DirectAPIConnectorTests(unittest.TestCase):
         self.assertIn("list_items", connector.endpoints)
         self.assertEqual(connector.base_url, "https://api.example.com/")
 
+    def test_rejects_encoded_parent_path_traversal(self):
+        with self.assertRaises(ValueError):
+            DirectAPIEndpoint(
+                name="read", method="GET", path="/v1/%2e%2e/admin",
+                risk=ActionRisk.READ_ONLY,
+            )
+
+    def test_rejects_query_and_fragment_in_endpoint_path(self):
+        for path in ("/v1/items?token=secret", "/v1/items#fragment"):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                DirectAPIEndpoint(name="read", method="GET", path=path, risk=ActionRisk.READ_ONLY)
+
+    def test_rejects_credentials_and_invalid_ports_in_base_url(self):
+        for url in ("https://user:pass@example.com", "https://example.com:99999"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                DirectAPIConnector(name="example", base_url=url, endpoints=())
+
+    def test_rejects_invalid_timeout(self):
+        for timeout in (0, -1, float("inf"), 10**10000):
+            with self.subTest(timeout=str(timeout)[:20]), self.assertRaises(ValueError):
+                DirectAPIConnector(name="example", base_url="https://api.example.com", endpoints=(), timeout=timeout)
+
 
 if __name__ == "__main__":
     unittest.main()
