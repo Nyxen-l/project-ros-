@@ -39,6 +39,42 @@ class EntrypointTests(unittest.TestCase):
         self.assertEqual(main([], output_fn=output.append), 0)
         self.assertIn("Run with --launcher", output[0])
 
+    def test_connectors_check_reports_discovered_tools_without_approving(self):
+        from types import SimpleNamespace
+        class FakeRuntime:
+            def __init__(self, configs):
+                self.configs = configs
+                self.closed = False
+            async def start(self):
+                return (SimpleNamespace(name="docs", connected=True, discovered_tools=("search",), error=None),)
+            async def close(self):
+                self.closed = True
+        output = []
+        with patch("rose.connectors.config.load_connector_configs", return_value=[{"name": "docs"}]), \
+             patch("rose.connectors.runtime.ConnectorRuntime", FakeRuntime):
+            self.assertEqual(main(["--connectors-check"], output_fn=output.append), 0)
+        self.assertIn("discovered: search (not approved)", output[0])
+
+    def test_connectors_check_reports_empty_configuration(self):
+        output = []
+        with patch("rose.connectors.config.load_connector_configs", return_value=[]):
+            self.assertEqual(main(["--connectors-check"], output_fn=output.append), 0)
+        self.assertIn("No enabled MCP connectors", output[0])
+
+    def test_ollama_check_lists_installed_models(self):
+        output = []
+        with patch("rose.providers.ollama.OllamaChatProvider.list_models", return_value=("qwen2.5:3b",)):
+            self.assertEqual(main(["--ollama-check"], output_fn=output.append), 0)
+        self.assertIn("Installed Ollama models: qwen2.5:3b", output[0])
+        self.assertIn("Selected model is ready", output[1])
+
+    def test_ollama_check_reports_service_errors(self):
+        errors = []
+        with patch("rose.providers.ollama.OllamaChatProvider.list_models",
+                   side_effect=ProviderError("Could not connect to the local Ollama service.")):
+            self.assertEqual(main(["--ollama-check"], error_fn=errors.append), 1)
+        self.assertIn("Ollama check failed", errors[0])
+
     def test_version_flag_prints_package_version(self):
         output = io.StringIO()
         with redirect_stdout(output):
@@ -50,7 +86,7 @@ class EntrypointTests(unittest.TestCase):
     def test_chat_uses_configured_provider_and_conversation_session(self):
         provider, output = FakeProvider(), []
         prompts = iter(["  Hello ROSE  ", "/quit"])
-        with patch("rose.__main__.OpenAIChatProvider.from_env", return_value=provider):
+        with patch("rose.__main__.create_provider", return_value=provider):
             result = main(["--chat"], input_fn=lambda prompt: next(prompts),
                           output_fn=output.append, error_fn=output.append)
         self.assertEqual(result, 0)
@@ -61,7 +97,7 @@ class EntrypointTests(unittest.TestCase):
 
     def test_missing_provider_configuration_fails_without_entering_chat(self):
         errors = []
-        with patch("rose.__main__.OpenAIChatProvider.from_env",
+        with patch("rose.__main__.create_provider",
                    side_effect=ProviderError("OPENAI_API_KEY is not configured.")):
             result = main(["--chat"], error_fn=errors.append)
         self.assertEqual(result, 2)
@@ -114,6 +150,13 @@ class LauncherSettingsTests(unittest.TestCase):
                 "base_url": "http://127.0.0.1:11434",
             })
 
+    def test_missing_ollama_model_uses_lightweight_default(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "launcher_settings.toml"
+            path.write_text('[ai]\nprovider = "ollama"\n', encoding="utf-8")
+            settings = load_launcher_settings(path)
+            self.assertEqual(settings["model"], "qwen2.5:3b")
+
     def test_invalid_provider_is_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(ValueError):
@@ -134,7 +177,7 @@ class LauncherSettingsTests(unittest.TestCase):
             for value in ("http://localhost/\tpath", "http://localhost/\x00path"):
                 with self.subTest(value=repr(value)):
                     with self.assertRaisesRegex(ValueError, "endpoint"):
-                        save_launcher_settings("model", path, base_url=value)
+                        save_launcher_settings("model", path, provider="ollama", base_url=value)
 
     def test_quotes_and_backslashes_round_trip_in_settings(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -145,6 +188,20 @@ class LauncherSettingsTests(unittest.TestCase):
             self.assertEqual(load_launcher_settings(path), {
                 "provider": "ollama", "model": model, "base_url": url,
             })
+
+    def test_corrupt_launcher_settings_fall_back_to_safe_defaults(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.toml"
+            path.write_text("[ai\\nprovider = ", encoding="utf-8")
+            settings = load_launcher_settings(path)
+            self.assertEqual(settings["provider"], "openai")
+            self.assertEqual(settings["model"], "gpt-4o-mini")
+
+    def test_openai_settings_allow_blank_local_endpoint(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.toml"
+            save_launcher_settings("gpt-4o-mini", path, provider="openai", base_url="")
+            self.assertEqual(load_launcher_settings(path)["provider"], "openai")
 
 
 if __name__ == "__main__":

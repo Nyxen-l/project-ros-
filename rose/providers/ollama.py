@@ -3,6 +3,7 @@ from collections.abc import Sequence
 import json
 import math
 from urllib.parse import urlsplit
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -54,8 +55,43 @@ class OllamaChatProvider:
                 "The Ollama base URL must be a valid HTTP(S) URL without credentials, query, or fragment."
             )
         self.model = model.strip()
+        self.base_url = normalized_url
         self.endpoint = f"{normalized_url}/api/chat"
         self.timeout = normalized_timeout
+
+    def list_models(self) -> tuple[str, ...]:
+        """Return installed model names from the local Ollama service."""
+        request = Request(f"{self.base_url}/api/tags", method="GET")
+        try:
+            with urlopen(request, timeout=self.timeout) as response:
+                raw_response = response.read(self.MAX_RESPONSE_BYTES + 1)
+        except HTTPError as error:
+            raise ProviderError(f"Ollama model listing failed with HTTP {error.code}.") from None
+        except (URLError, TimeoutError, OSError, HTTPException):
+            raise ProviderError(
+                "Could not connect to the local Ollama service. "
+                "Check that Ollama is running and try again."
+            ) from None
+        if len(raw_response) > self.MAX_RESPONSE_BYTES:
+            raise ProviderError("Ollama model listing exceeded the 4 MiB size limit.")
+        try:
+            data = json.loads(raw_response)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise ProviderError("Ollama returned an invalid model-list response.") from None
+        if not isinstance(data, dict) or not isinstance(data.get("models"), list):
+            raise ProviderError("Ollama model-list response had an unsupported format.")
+        names = []
+        for item in data["models"]:
+            if isinstance(item, dict):
+                name = item.get("name")
+                if isinstance(name, str) and name.strip():
+                    names.append(name.strip())
+        return tuple(names)
+
+    def model_is_installed(self) -> bool:
+        """Check whether the configured model appears in the local model list."""
+        models = self.list_models()
+        return self.model in models
 
     def complete(self, messages: Sequence[ChatMessage]) -> ChatResponse:
         """Return one assistant response, rejecting oversized service replies."""
@@ -82,7 +118,7 @@ class OllamaChatProvider:
                 raw_response = response.read(self.MAX_RESPONSE_BYTES + 1)
         except HTTPError as error:
             raise ProviderError(f"Ollama request failed with HTTP {error.code}.") from None
-        except (URLError, TimeoutError, OSError):
+        except (URLError, TimeoutError, OSError, HTTPException):
             raise ProviderError(
                 "Could not connect to the local Ollama service. "
                 "Check that Ollama is running and try again."

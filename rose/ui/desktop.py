@@ -6,6 +6,7 @@ import os
 from rose.ui.transcript import render_message_html
 
 from rose.core.assistant import AssistantSession
+from rose.core.conversation_store import ConversationStore, ConversationStoreError
 from rose.core.events import AssistantEvent, AssistantEventType, EventBus
 from rose.core.providers import ProviderError
 from rose.providers.factory import create_provider
@@ -72,10 +73,20 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
                     provider_name, model=model, base_url=base_url
                 )
                 self.provider_ready = True
-            except ProviderError:
+            except Exception as error:
+                import logging
+                logging.getLogger(__name__).warning(
+                    "ROSE provider configuration is unavailable: %s", error
+                )
                 provider = _UnavailableProvider()
                 self.provider_ready = False
             self.session = AssistantSession(provider, system_prompt=SYSTEM_PROMPT, event_bus=self.bus)
+            self.store = ConversationStore()
+            try:
+                self.session.restore_history(self.store.load())
+            except ConversationStoreError as error:
+                import logging
+                logging.getLogger(__name__).warning("Saved conversation was not loaded: %s", error)
 
             root = QWidget()
             root.setObjectName("root")
@@ -114,7 +125,13 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             self.transcript = QTextBrowser()
             self.transcript.setObjectName("transcript")
             self.transcript.setOpenExternalLinks(False)
-            self.transcript.append(render_message_html("ROSE", "Systems online. I am ready when you are.", "rose"))
+            if self.session.history:
+                for message in self.session.history:
+                    speaker = "YOU" if message.role == "user" else "ROSE"
+                    css_class = "user" if message.role == "user" else "rose"
+                    self.transcript.append(render_message_html(speaker, message.content, css_class))
+            else:
+                self.transcript.append(render_message_html("ROSE", "Systems online. I am ready when you are.", "rose"))
             self.input = QLineEdit()
             self.input.setObjectName("input")
             self.input.setPlaceholderText("Message ROSE…")
@@ -187,6 +204,11 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
             if self.worker is not None:
                 return
             self.session.reset()
+            try:
+                self.store.clear()
+            except ConversationStoreError as error:
+                import logging
+                logging.getLogger(__name__).warning("Saved conversation was not cleared: %s", error)
             self.transcript.clear()
             self.transcript.append(render_message_html(
                 "ROSE", "New conversation started. I am ready when you are.", "rose"
@@ -212,6 +234,10 @@ def launch_desktop(argv: Sequence[str] | None = None) -> int:
 
         def on_response(self, text):
             self.append_message("ROSE", text, "rose")
+            try:
+                self.store.save(self.session.history)
+            except ConversationStoreError:
+                self.append_message("ERROR", "ROSE couldn't save this conversation locally.", "error")
 
         def on_failure(self, text):
             self.append_message("ERROR", text, "error")
