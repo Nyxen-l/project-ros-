@@ -1,4 +1,5 @@
 """Permission-first registry for tools exposed by external connectors."""
+
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -28,13 +29,14 @@ class ConnectorManager:
     """Manage live connector sessions and explicit per-tool permissions.
 
     Registering a server never grants its tools permission to execute. Each
-    tool must be allowlisted with a risk classification. Unknown and
-    destructive tools remain blocked by the core safety policy.
+    tool must be discovered and explicitly allowlisted with a risk
+    classification. Unknown and destructive tools remain blocked.
     """
 
     def __init__(self) -> None:
         self._sessions: dict[str, ToolSession] = {}
-        self._tools: dict[tuple[str, str], ConnectorTool] = {}\n        self._discovered: dict[str, set[str]] = {}
+        self._tools: dict[tuple[str, str], ConnectorTool] = {}
+        self._discovered: dict[str, set[str]] = {}
 
     @property
     def servers(self) -> tuple[str, ...]:
@@ -44,10 +46,12 @@ class ConnectorManager:
         self._validate_server_name(server)
         if server in self._sessions:
             raise ValueError(f"Connector server {server!r} is already attached.")
-        self._sessions[server] = session\n        self._discovered[server] = set()
+        self._sessions[server] = session
+        self._discovered[server] = set()
 
     def detach(self, server: str) -> None:
-        self._sessions.pop(server, None)\n        self._discovered.pop(server, None)
+        self._sessions.pop(server, None)
+        self._discovered.pop(server, None)
         for key in tuple(self._tools):
             if key[0] == server:
                 del self._tools[key]
@@ -57,10 +61,16 @@ class ConnectorManager:
     ) -> ConnectorTool:
         if server not in self._sessions:
             raise KeyError(f"Connector server {server!r} is not attached.")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Tool name must be a non-empty string.")
+        if name not in self._discovered.get(server, set()):
+            raise ValueError("A tool must be discovered before it can be approved.")
         if not isinstance(risk, ActionRisk):
             raise TypeError("risk must be an ActionRisk value.")
         if risk is ActionRisk.UNKNOWN:
             raise ValueError("Unknown-risk tools cannot be allowlisted.")
+        if not isinstance(description, str):
+            raise TypeError("Tool description must be a string.")
         tool = ConnectorTool(server, name, risk, description)
         self._tools[(server, name)] = tool
         return tool
@@ -72,7 +82,12 @@ class ConnectorManager:
         """Return server tool metadata; discovery does not grant execution."""
         session = self._require_session(server)
         result = await session.list_tools()
-        return tuple(getattr(result, "tools", ()))
+        tools = tuple(getattr(result, "tools", ()))
+        self._discovered[server] = {
+            tool.name for tool in tools
+            if isinstance(getattr(tool, "name", None), str) and tool.name
+        }
+        return tools
 
     async def call_tool(
         self,
