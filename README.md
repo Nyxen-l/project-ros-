@@ -7,7 +7,7 @@ ROSE combines AI conversation with an original animated desktop character and a 
 ## Features
 
 - **Launcher and settings** — open a control center with one-click launch, model selection, and character preferences.
-- **AI conversation** — connect through the OpenAI provider or the Ollama local-model adapter, with local-time labels and distinct, safely escaped user/ROSE/error message bubbles.
+- **AI conversation** — connect through the OpenAI provider or the Ollama local-model adapter, with local-time labels, safely escaped message bubbles, and local conversation restore.
 - **Animated desktop HUD** — original vector character with event-driven expressions and a crimson/electric-blue theme.
 - **Configurable character** — visibility, quality, scale, screen anchor, voice-sync toggle, and animation intensity.
 - **Credential privacy** — an optional masked API-key field passes the key to the launched process only; the key is never written to a settings file.
@@ -37,7 +37,7 @@ The desktop opens without an API key, but chat requests need `OPENAI_API_KEY`. Y
 
 ## Current limitations
 
-ROSE is in development. Microphone capture, speech recognition, TTS playback, persistent chat history, and computer-action execution are not implemented. Character mouth movement responds only to actual TTS amplitude events.
+ROSE is in development. Microphone capture, speech recognition, TTS playback, and computer-action execution are not implemented. Desktop conversation history is saved locally on this device; use **New conversation** to clear it. Character mouth movement responds only to actual TTS amplitude events.
 
 ## Documentation
 
