@@ -25,7 +25,7 @@ python -m pip install -e ".[desktop,mcp]"
 python -m rose --launcher
 ```
 
-The launcher has **Launch ROSE**, **General & AI**, **Character**, and **Connectors** sections. General & AI lets you choose OpenAI or Ollama, configure the model and local endpoint, and test the local Ollama service. Settings are saved in `launcher_settings.toml`, `character_config.toml`, and `connectors.json` in the project folder. API keys are not stored in these files.
+The launcher has **Launch ROSE**, **General & AI**, **Character**, and **Connectors** sections. General & AI lets you choose OpenAI or Ollama, configure the model and local endpoint, and test the local Ollama service. The lightweight `qwen2.5:3b` model is the default local option. Settings are saved in `launcher_settings.toml`, `character_config.toml`, and `connectors.json` in the project folder. API keys are not stored in these files.
 
 You can also start components directly:
 
