@@ -7,7 +7,7 @@ ROSE combines AI conversation with an original animated desktop character and a 
 ## Features
 
 - **Launcher and settings** — open a control center with one-click launch, model selection, and character preferences.
-- **AI conversation** — connect through the OpenAI provider or the Ollama local-model adapter, with local-time labels and distinct, safely escaped user/ROSE/error message bubbles.
+- **AI conversation** — connect through the OpenAI provider or the Ollama local-model adapter, with local-time labels, safely escaped message bubbles, and local conversation restore.
 - **Animated desktop HUD** — original vector character with event-driven expressions and a crimson/electric-blue theme.
 - **Configurable character** — visibility, quality, scale, screen anchor, voice-sync toggle, and animation intensity.
 - **Credential privacy** — an optional masked API-key field passes the key to the launched process only; the key is never written to a settings file.
@@ -16,12 +16,12 @@ ROSE combines AI conversation with an original animated desktop character and a 
 
 From the repository folder in PowerShell:
 
-\`\`\`powershell
+```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[desktop]"
 python -m rose --launcher
-\`\`\`
+```
 
 The launcher has **Launch ROSE**, **General & AI**, and **Character** sections. General & AI lets you choose OpenAI or Ollama and configure the model and local endpoint. Settings are saved in \`launcher_settings.toml\` and \`character_config.toml\` in the project folder. API keys are not stored in either file.
 
