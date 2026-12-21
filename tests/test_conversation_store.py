@@ -72,6 +72,21 @@ class ConversationStoreTests(unittest.TestCase):
         self.assertEqual(len(restored), ConversationStore.MAX_MESSAGES)
         self.assertEqual(restored[0].content, "5")
 
+    def test_save_rejects_system_messages(self):
+        with self.assertRaises(ValueError):
+            self.store.save((ChatMessage("system", "private prompt"),))
+
+    def test_save_rejects_non_message_values(self):
+        with self.assertRaises(TypeError):
+            self.store.save(("not a ChatMessage",))
+
+    def test_oversized_save_preserves_previous_conversation(self):
+        previous = (ChatMessage("user", "keep this"),)
+        self.store.save(previous)
+        with self.assertRaises(ConversationStoreError):
+            self.store.save((ChatMessage("user", "x" * ConversationStore.MAX_FILE_BYTES),))
+        self.assertEqual(self.store.load(), previous)
+
 
 if __name__ == "__main__":
     unittest.main()
