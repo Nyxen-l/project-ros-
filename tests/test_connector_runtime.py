@@ -42,6 +42,38 @@ class ConnectorRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(context.closed)
         self.assertEqual(runtime.manager.servers, ())
 
+    async def test_remote_auth_headers_are_resolved_from_environment(self):
+        context = FakeContext(FakeSession())
+        configs = [{
+            "name": "private",
+            "transport": "http",
+            "url": "https://example.test/mcp",
+            "headers_env": {"Authorization": "ROSE_TEST_TOKEN"},
+        }]
+        runtime = ConnectorRuntime(configs)
+        with patch.dict("os.environ", {"ROSE_TEST_TOKEN": "Bearer test-secret"}), \
+             patch("rose.connectors.runtime.connect_mcp_http", return_value=context) as connect:
+            await runtime.start()
+        config = connect.call_args.args[0]
+        self.assertEqual(config.headers["Authorization"], "Bearer test-secret")
+        self.assertNotIn("test-secret", str(runtime.configs))
+        await runtime.close()
+
+    async def test_missing_remote_auth_environment_variable_fails_safely(self):
+        runtime = ConnectorRuntime([{
+            "name": "private",
+            "transport": "http",
+            "url": "https://example.test/mcp",
+            "headers_env": {"Authorization": "ROSE_MISSING_TOKEN"},
+        }])
+        with patch.dict("os.environ", {}, clear=True), \
+             patch("rose.connectors.runtime.connect_mcp_http") as connect:
+            statuses = await runtime.start()
+        connect.assert_not_called()
+        self.assertFalse(statuses[0].connected)
+        self.assertEqual(statuses[0].error, "ValueError")
+        await runtime.close()
+
     async def test_disabled_server_is_not_started(self):
         runtime = ConnectorRuntime([
             {"name": "disabled", "transport": "http", "url": "https://example.test/mcp", "enabled": False}
