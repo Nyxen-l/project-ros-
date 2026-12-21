@@ -1,5 +1,6 @@
 """Bootstrap and terminal chat command for Project ROSE."""
 import argparse
+import asyncio
 import sys
 from collections.abc import Callable, Sequence
 
@@ -49,6 +50,7 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
     modes.add_argument("--launcher", action="store_true", help="open the ROSE launcher and settings")
     modes.add_argument("--chat", action="store_true", help="start text-only terminal chat")
     modes.add_argument("--desktop", action="store_true", help="launch the PyQt6 desktop HUD")
+    modes.add_argument("--connectors-check", action="store_true", help="connect to enabled MCP servers and list discovered tools")
     args = parser.parse_args(argv)
 
     if args.launcher:
@@ -73,6 +75,44 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
             return 2
         return run_chat(AssistantSession(provider, system_prompt=DEFAULT_SYSTEM_PROMPT),
                         input_fn=input_fn, output_fn=output_fn)
+    if args.connectors_check:
+        try:
+            from rose.connectors.config import load_connector_configs
+            from rose.connectors.runtime import ConnectorRuntime
+            runtime = ConnectorRuntime(load_connector_configs())
+        except (OSError, ValueError) as error:
+            report_error = error_fn or (lambda message: print(message, file=sys.stderr))
+            report_error(f"ROSE connector configuration could not be loaded: {error}")
+            return 2
+
+        async def check_connectors() -> tuple[bool, list[str]]:
+            statuses = await runtime.start()
+            try:
+                lines = []
+                success = True
+                for status in statuses:
+                    if status.connected:
+                        tools = ", ".join(status.discovered_tools) or "no tools advertised"
+                        lines.append(f"Connector {status.name}: connected; discovered: {tools} (not approved)")
+                    else:
+                        success = False
+                        lines.append(f"Connector {status.name}: unavailable ({status.error})")
+                return success, lines
+            finally:
+                await runtime.close()
+
+        try:
+            success, lines = asyncio.run(check_connectors())
+        except RuntimeError as error:
+            report_error = error_fn or (lambda message: print(message, file=sys.stderr))
+            report_error(f"ROSE connector check could not run: {error}")
+            return 2
+        if not lines:
+            output_fn("No enabled MCP connectors are configured.")
+        else:
+            for line in lines:
+                output_fn(line)
+        return 0 if success else 1
     if args.desktop:
         try:
             from rose.ui.desktop import launch_desktop
