@@ -61,6 +61,20 @@ class EntrypointTests(unittest.TestCase):
             self.assertEqual(main(["--connectors-check"], output_fn=output.append), 0)
         self.assertIn("No enabled MCP connectors", output[0])
 
+    def test_ollama_check_lists_installed_models(self):
+        output = []
+        with patch("rose.providers.ollama.OllamaChatProvider.list_models", return_value=("qwen2.5:7b",)):
+            self.assertEqual(main(["--ollama-check"], output_fn=output.append), 0)
+        self.assertIn("Installed Ollama models: qwen2.5:7b", output[0])
+        self.assertIn("Selected model is ready", output[1])
+
+    def test_ollama_check_reports_service_errors(self):
+        errors = []
+        with patch("rose.providers.ollama.OllamaChatProvider.list_models",
+                   side_effect=ProviderError("Could not connect to the local Ollama service.")):
+            self.assertEqual(main(["--ollama-check"], error_fn=errors.append), 1)
+        self.assertIn("Ollama check failed", errors[0])
+
     def test_version_flag_prints_package_version(self):
         output = io.StringIO()
         with redirect_stdout(output):
