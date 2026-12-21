@@ -63,9 +63,9 @@ class EntrypointTests(unittest.TestCase):
 
     def test_ollama_check_lists_installed_models(self):
         output = []
-        with patch("rose.providers.ollama.OllamaChatProvider.list_models", return_value=("qwen2.5:7b",)):
+        with patch("rose.providers.ollama.OllamaChatProvider.list_models", return_value=("qwen2.5:3b",)):
             self.assertEqual(main(["--ollama-check"], output_fn=output.append), 0)
-        self.assertIn("Installed Ollama models: qwen2.5:7b", output[0])
+        self.assertIn("Installed Ollama models: qwen2.5:3b", output[0])
         self.assertIn("Selected model is ready", output[1])
 
     def test_ollama_check_reports_service_errors(self):
