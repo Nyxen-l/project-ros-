@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21
+
+- Added bounded local desktop conversation persistence with atomic writes, per-user application-data storage, validation, and a clear-history action through **New conversation**. Saved transcripts exclude the system prompt and credentials; the manual documents that local JSON is not encrypted.
+
 ## 2026-12-20
 
 - Hardened startup against malformed launcher and character TOML files by logging a warning and falling back to safe defaults.
