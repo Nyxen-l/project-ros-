@@ -14,7 +14,7 @@ From the repository folder in PowerShell:
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[desktop]"
+python -m pip install -e ".[desktop,mcp]"
 python -m rose --launcher
 ```
 
@@ -22,6 +22,7 @@ The launcher is the recommended entry point. Saving valid settings now returns s
 - **Launch ROSE** to start the animated chat HUD in a separate process.
 - **General & AI** to select OpenAI or Ollama, configure the model and local endpoint, and optionally enter an OpenAI API key for one launch.
 - **Character** to enable/disable the character and adjust animation quality, scale, position, voice-sync preference, and animation intensity.
+- **Connectors** to manage local stdio and remote HTTPS MCP server definitions.
 - **Save settings** to persist preferences.
 - **Open config folder** to open the project folder containing the settings files.
 
@@ -82,18 +83,24 @@ python -m unittest discover -v
 
 Tests use mocked providers and do not make live API requests.
 
-## 7. Conversation history and display\n\nThe desktop saves the most recent 40 user/assistant messages as UTF-8 JSON in the current user's application-data folder: `%LOCALAPPDATA%\\ProjectROSE\\conversation.json` on Windows, `~/Library/Application Support/ProjectROSE/conversation.json` on macOS, or `$XDG_DATA_HOME/project-rose/conversation.json` on Linux (default `~/.local/share/project-rose/conversation.json`). The previous conversation is restored when the desktop starts. **New conversation** clears the saved transcript.\n\nThe file is local plaintext, not encrypted. Do not put passwords, API keys, or other secrets in chat. System prompts and provider credentials are not saved. The store validates its format, caps the file at 1 MiB and the transcript at 40 messages, writes via atomic replacement, and restricts file permissions on POSIX systems.\n\n## 7. Conversation display
+## 7. Conversation history and display
+
+The desktop saves the most recent 40 user/assistant messages as UTF-8 JSON in the current user's application-data folder: `%LOCALAPPDATA%\\ProjectROSE\\conversation.json` on Windows, `~/Library/Application Support/ProjectROSE/conversation.json` on macOS, or `$XDG_DATA_HOME/project-rose/conversation.json` on Linux (default `~/.local/share/project-rose/conversation.json`). The previous conversation is restored when the desktop starts. **New conversation** clears the saved transcript.
+
+The file is local plaintext, not encrypted. Do not put passwords, API keys, or other secrets in chat. System prompts and provider credentials are not saved. The store validates its format, caps the file at 1 MiB and the transcript at 40 messages, writes via atomic replacement, and restricts file permissions on POSIX systems.
+
+### Conversation display
 
 Desktop chat messages show a compact local-time (24-hour) timestamp beside the speaker label. Provider and request failures use a distinct ERROR label and error-colored bubble. Timestamps are presentation-only and are not sent to the AI provider or stored in conversation history.
 
-## 9. Action safety policy
+## 8. Action safety policy
 
 The current action policy is a permission-checking foundation only; it does not execute computer actions. Callers must classify proposals with an `ActionRisk` enum value. Raw strings such as `"read_only"` are rejected rather than interpreted as permission classifications. Read-only actions are permitted, reversible actions require an explicit boolean confirmation, and destructive or unknown actions remain blocked.
 
-## 10. Current limitations
+## 9. Current limitations
 
 Microphone capture, speech recognition, TTS playback, and computer-action execution are not implemented. Conversational routing to MCP tools and an in-app per-tool approval screen are not implemented. The launcher and desktop startup support selecting the Ollama adapter, but automatic local-service discovery, installed-model listing, and an in-launcher connection test are not implemented. The character's mouth remains still unless a real TTS playback component publishes amplitude events. The launcher starts the current desktop HUD; it does not install Python or package the app as a standalone Windows executable.
 
-## 11. Safety
+## 10. Safety
 
 Keep API keys private. Do not commit credentials, webhook URLs, or personal information. ROSE does not execute computer actions in the current release.
