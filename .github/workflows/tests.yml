@@ -55,3 +55,19 @@ jobs:
         run: python -m pip install -e ".[desktop]"
       - name: Render character widget offscreen
         run: python -m unittest tests.test_qt_character tests.test_qt_launcher -v
+
+  windows-install:
+    name: Windows installer smoke test
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Run the Windows installer without launching the UI
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -Scope Process Bypass
+          .\install.ps1 -NoLaunch
