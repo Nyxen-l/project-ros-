@@ -14,7 +14,7 @@ ROSE combines AI conversation with an original animated desktop character and a 
 
 ## Quick start
 
-For a one-command Windows setup, run `Set-ExecutionPolicy -Scope Process Bypass` if PowerShell blocks local scripts, then run `./install.ps1`. Use `./install.ps1 -WithMcp` to include MCP connector support, or `./install.ps1 -NoLaunch` to install without opening the launcher.
+For a one-command Windows setup, run `Set-ExecutionPolicy -Scope Process Bypass` if PowerShell blocks local scripts, then run `.\\install.ps1`. Use `.\\install.ps1 -WithMcp` to include MCP connector support, or `.\\install.ps1 -NoLaunch` to install without opening the launcher.
 
 Manual setup from the repository folder in PowerShell:
 
