@@ -70,4 +70,7 @@ jobs:
         shell: pwsh
         run: |
           Set-ExecutionPolicy -Scope Process Bypass
-          .\install.ps1 -NoLaunch
+          .\install.ps1 -WithMcp -NoLaunch
+          $env:QT_QPA_PLATFORM = "offscreen"
+          & .\.venv\Scripts\python.exe -m unittest tests.test_qt_character tests.test_qt_launcher -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
