@@ -75,7 +75,7 @@ def launch_launcher() -> int:
         from PyQt6.QtWidgets import (
             QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
             QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox,
-            QPushButton, QTabWidget, QVBoxLayout, QWidget,
+            QPushButton, QTabWidget, QVBoxLayout, QWidget, QListWidget, QListWidgetItem,
         )
     except ImportError as error:
         raise RuntimeError(
