@@ -63,7 +63,9 @@ The launchers Connectors tab stores local stdio and remote HTTPS MCP server defi
 python -m pip install -e ".[mcp]"
 ```
 
-You can click **Test enabled connectors** in the launcher's Connectors tab, or run the command below from PowerShell. The check is explicit; it does not start connectors just because they are saved.\n\nRun an explicit connectivity and discovery check:
+You can click **Test enabled connectors** in the launcher's Connectors tab, or run the command below from PowerShell. The check is explicit; it does not start connectors just because they are saved.
+
+Run an explicit connectivity and discovery check:
 
 ```powershell
 python -m rose --connectors-check
