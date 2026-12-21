@@ -90,6 +90,13 @@ class OllamaChatProviderTests(unittest.TestCase):
             self.provider.complete(self.messages)
 
     @patch("rose.providers.ollama.urlopen")
+    def test_bad_http_protocol_is_sanitized(self, mock_urlopen):
+        from http.client import BadStatusLine
+        mock_urlopen.side_effect = BadStatusLine("bad response")
+        with self.assertRaisesRegex(ProviderError, "local Ollama service"):
+            self.provider.complete(self.messages)
+
+    @patch("rose.providers.ollama.urlopen")
     def test_invalid_response_is_reported(self, mock_urlopen):
         mock_urlopen.return_value = BytesIO(b"not-json")
         with self.assertRaisesRegex(ProviderError, "invalid JSON"):
