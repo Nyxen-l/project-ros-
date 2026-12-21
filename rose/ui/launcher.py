@@ -99,6 +99,7 @@ def launch_launcher() -> int:
             self.connector_check_process.readyReadStandardOutput.connect(self.read_connector_check_output)
             self.connector_check_process.readyReadStandardError.connect(self.read_connector_check_output)
             self.connector_check_process.finished.connect(self.connector_check_finished)
+            self.connector_check_process.errorOccurred.connect(self.connector_check_error)
             self.character_config = load_character_config(self.root_dir / "character_config.toml")
             self.launcher_config = load_launcher_settings()
             try:
@@ -379,6 +380,13 @@ def launch_launcher() -> int:
                 self.connector_check_output.append(output)
             if errors:
                 self.connector_check_output.append(errors)
+
+        def connector_check_error(self, process_error):
+            if process_error == QProcess.ProcessError.FailedToStart:
+                self.status.setText("CONNECTOR CHECK COULD NOT START")
+                QMessageBox.warning(
+                    self, "Connector check", "ROSE could not start the connector check process."
+                )
 
         def connector_check_finished(self, exit_code, exit_status):
             self.read_connector_check_output()
