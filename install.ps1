@@ -12,14 +12,19 @@ try {
         throw "The Python launcher 'py' was not found. Install Python 3.11 or newer from python.org and enable the Python launcher."
     }
 
-    & py -3.11 --version
-    if ($LASTEXITCODE -ne 0) {
-        throw "Python 3.11 was not found. Install Python 3.11 or newer, then run this installer again."
+    $pythonVersion = & py -3 --version
+    if ($LASTEXITCODE -ne 0 -or $pythonVersion -notmatch "Python (\d+)\.(\d+)") {
+        throw "Python 3.11 or newer was not found. Install a supported Python version, then run this installer again."
+    }
+    $pythonMajor = [int]$Matches[1]
+    $pythonMinor = [int]$Matches[2]
+    if ($pythonMajor -lt 3 -or ($pythonMajor -eq 3 -and $pythonMinor -lt 11)) {
+        throw "ROSE requires Python 3.11 or newer. Detected: $pythonVersion"
     }
 
     if (-not (Test-Path $venvPython)) {
         Write-Host "Creating the ROSE virtual environment..."
-        & py -3.11 -m venv (Join-Path $repoRoot ".venv")
+        & py -3 -m venv (Join-Path $repoRoot ".venv")
         if ($LASTEXITCODE -ne 0) {
             throw "Could not create the virtual environment."
         }
