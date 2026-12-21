@@ -74,6 +74,7 @@ class ConnectorRuntime:
                         raise ValueError("unsupported transport")
                     self.manager.attach(name, session)
                     attached = True
+                    self._attached_servers.add(name)
                     tools = await self.manager.discover_tools(name)
                     names = tuple(
                         str(getattr(tool, "name", ""))
@@ -84,6 +85,7 @@ class ConnectorRuntime:
                 except Exception as error:
                     if attached:
                         self.manager.detach(name)
+                        self._attached_servers.discard(name)
                     statuses.append(ConnectorStatus(name, False, error=type(error).__name__))
             self._stack = stack
             self._statuses = tuple(statuses)
@@ -95,8 +97,9 @@ class ConnectorRuntime:
     async def close(self) -> None:
         if self._stack is None:
             return
-        for server in self.manager.servers:
+        for server in tuple(self._attached_servers):
             self.manager.detach(server)
+        self._attached_servers.clear()
         stack, self._stack = self._stack, None
         self._statuses = ()
         await stack.aclose()
