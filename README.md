@@ -23,21 +23,26 @@ python -m pip install -e ".[desktop,mcp]"
 python -m rose --launcher
 ```
 
-The launcher has **Launch ROSE**, **General & AI**, **Character**, and **Connectors** sections. General & AI lets you choose OpenAI or Ollama and configure the model and local endpoint. Settings are saved in \`launcher_settings.toml\` and \`character_config.toml\` in the project folder. API keys are not stored in either file.
+The launcher has **Launch ROSE**, **General & AI**, **Character**, and **Connectors** sections. General & AI lets you choose OpenAI or Ollama and configure the model and local endpoint. Settings are saved in `launcher_settings.toml`, `character_config.toml`, and `connectors.json` in the project folder. API keys are not stored in these files.
 
 You can also start components directly:
 
-\`\`\`powershell
+```powershell
 python -m rose --desktop
 python -m rose --chat
+python -m rose --connectors-check
 python -m unittest discover -v
-\`\`\`
+```
 
-The desktop opens without an API key, but chat requests need \`OPENAI_API_KEY\`. You may set it in the environment before starting the launcher, or enter it in the launcher's masked field for a single launch.
+The desktop opens without an API key, but chat requests need `OPENAI_API_KEY`. You may set it in the environment before starting the launcher, or enter it in the launcher's masked field for a single launch.
+
+## MCP connectors
+
+The Connectors tab stores local stdio and remote HTTPS MCP server definitions in `connectors.json`. Install optional MCP support with `python -m pip install -e ".[mcp]"`, then run `python -m rose --connectors-check` to connect to enabled servers and list discovered tool names. The check does not approve or execute tools. Only configure servers you trust; enabled local stdio connectors start their configured executable during the check.
 
 ## Current limitations
 
-ROSE is in development. Microphone capture, speech recognition, TTS playback, persistent chat history, and computer-action execution are not implemented. Character mouth movement responds only to actual TTS amplitude events.
+ROSE is in development. Microphone capture, speech recognition, TTS playback, conversational MCP tool calling, and computer-action execution are not implemented. Conversation history is stored locally. Character mouth movement responds only to actual TTS amplitude events.
 
 ## Documentation
 
