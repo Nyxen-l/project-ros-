@@ -27,7 +27,7 @@ def load_launcher_settings(path: str | Path | None = None) -> dict[str, str]:
             raise ValueError("unknown provider")
         model = ai.get("model")
         if not isinstance(model, str) or not model.strip():
-            model = "gpt-4o-mini" if provider == "openai" else "qwen2.5:7b"
+            model = "gpt-4o-mini" if provider == "openai" else "qwen2.5:3b"
         base_url = ai.get("base_url", "http://127.0.0.1:11434")
         if not isinstance(base_url, str) or not base_url.strip():
             base_url = "http://127.0.0.1:11434"
@@ -301,10 +301,10 @@ def launch_launcher() -> int:
             if is_local:
                 self.api_key.clear()
                 if not self.model.text().strip() or self.model.text().strip() == "gpt-4o-mini":
-                    self.model.setText("qwen2.5:7b")
-                self.model.setPlaceholderText("qwen2.5:7b")
+                    self.model.setText("qwen2.5:3b")
+                self.model.setPlaceholderText("qwen2.5:3b")
             else:
-                if not self.model.text().strip() or self.model.text().strip() == "qwen2.5:7b":
+                if not self.model.text().strip() or self.model.text().strip() == "qwen2.5:3b":
                     self.model.setText("gpt-4o-mini")
                 self.model.setPlaceholderText("gpt-4o-mini")
 
