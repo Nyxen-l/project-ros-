@@ -35,7 +35,7 @@ class ConnectorRuntime:
         self.configs = tuple(validated)
         self.manager = manager or ConnectorManager()
         self._stack: AsyncExitStack | None = None
-        self._statuses: tuple[ConnectorStatus, ...] = ()
+        self._statuses: tuple[ConnectorStatus, ...] = ()\n        self._attached_servers: set[str] = set()
 
     @property
     def statuses(self) -> tuple[ConnectorStatus, ...]:
