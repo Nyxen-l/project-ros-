@@ -80,7 +80,11 @@ class DirectAPIConnector:
             raise ValueError("Connector name cannot be empty.")
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
             raise TypeError("Timeout must be a positive finite number.")
-        if not math.isfinite(float(timeout)) or timeout <= 0:
+        try:
+            normalized_timeout = float(timeout)
+        except OverflowError:
+            raise ValueError("Timeout must be a positive finite number.") from None
+        if not math.isfinite(normalized_timeout) or normalized_timeout <= 0:
             raise ValueError("Timeout must be a positive finite number.")
         if not isinstance(endpoints, tuple) or not all(isinstance(x, DirectAPIEndpoint) for x in endpoints):
             raise TypeError("endpoints must be a tuple of DirectAPIEndpoint values.")
@@ -96,7 +100,7 @@ class DirectAPIConnector:
             for k, v in self.headers.items()
         ):
             raise TypeError("API headers must be safe strings.")
-        self.timeout = float(timeout)
+        self.timeout = normalized_timeout
 
     async def list_tools(self) -> Any:
         """Return operation metadata in an MCP-like shape for shared tooling."""
