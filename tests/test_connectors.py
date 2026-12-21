@@ -69,6 +69,14 @@ class ConnectorManagerTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, "discovered"):
             self.manager.approve_tool("local-tools", "not-listed", risk=ActionRisk.READ_ONLY)
 
+    async def test_rediscovery_revokes_previous_approvals(self):
+        await self.manager.discover_tools("local-tools")
+        self.manager.approve_tool("local-tools", "read_file", risk=ActionRisk.READ_ONLY)
+        await self.manager.discover_tools("local-tools")
+        self.assertEqual(self.manager.approved_tools(), ())
+        with self.assertRaises(ToolNotAllowedError):
+            await self.manager.call_tool("local-tools", "read_file")
+
 
 class MCPServerConfigTests(unittest.TestCase):
     def test_stdio_requires_command(self):
