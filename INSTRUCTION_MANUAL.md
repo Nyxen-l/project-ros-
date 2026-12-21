@@ -9,10 +9,10 @@
 
 ## 2. Install and launch
 
-From the repository folder in PowerShell:
+For a one-command Windows setup, run `Set-ExecutionPolicy -Scope Process Bypass` if PowerShell blocks local scripts, then run `./install.ps1`. Use `./install.ps1 -WithMcp` to install optional MCP support, or `./install.ps1 -NoLaunch` to install without opening the launcher.\n\nManual setup from the repository folder in PowerShell:
 
 ```powershell
-py -3.11 -m venv .venv
+py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[desktop,mcp]"
 python -m rose --launcher
