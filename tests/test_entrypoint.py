@@ -150,6 +150,13 @@ class LauncherSettingsTests(unittest.TestCase):
                 "base_url": "http://127.0.0.1:11434",
             })
 
+    def test_missing_ollama_model_uses_lightweight_default(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "launcher_settings.toml"
+            path.write_text('[ai]\nprovider = "ollama"\n', encoding="utf-8")
+            settings = load_launcher_settings(path)
+            self.assertEqual(settings["model"], "qwen2.5:3b")
+
     def test_invalid_provider_is_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(ValueError):
