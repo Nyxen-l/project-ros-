@@ -25,13 +25,14 @@ python -m pip install -e ".[desktop,mcp]"
 python -m rose --launcher
 ```
 
-The launcher has **Launch ROSE**, **General & AI**, **Character**, and **Connectors** sections. General & AI lets you choose OpenAI or Ollama and configure the model and local endpoint. Settings are saved in `launcher_settings.toml`, `character_config.toml`, and `connectors.json` in the project folder. API keys are not stored in these files.
+The launcher has **Launch ROSE**, **General & AI**, **Character**, and **Connectors** sections. General & AI lets you choose OpenAI or Ollama, configure the model and local endpoint, and test the local Ollama service. Settings are saved in `launcher_settings.toml`, `character_config.toml`, and `connectors.json` in the project folder. API keys are not stored in these files.
 
 You can also start components directly:
 
 ```powershell
 python -m rose --desktop
 python -m rose --chat
+python -m rose --ollama-check
 python -m rose --connectors-check
 python -m unittest discover -v
 ```
