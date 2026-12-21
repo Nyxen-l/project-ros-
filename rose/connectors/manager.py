@@ -83,6 +83,11 @@ class ConnectorManager:
         session = self._require_session(server)
         result = await session.list_tools()
         tools = tuple(getattr(result, "tools", ()))
+        # Tool inventories can change between sessions; require fresh approval
+        # after every discovery refresh rather than retaining stale permissions.
+        for key in tuple(self._tools):
+            if key[0] == server:
+                del self._tools[key]
         self._discovered[server] = {
             tool.name for tool in tools
             if isinstance(getattr(tool, "name", None), str) and tool.name
