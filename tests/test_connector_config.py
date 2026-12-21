@@ -25,6 +25,28 @@ class ConnectorConfigTests(unittest.TestCase):
             validate_connector({"name": "unsafe", "transport": "http",
                                 "url": "http://example.com"})
 
+    def test_remote_auth_uses_environment_variable_names_only(self):
+        item = validate_connector({
+            "name": "Private Docs",
+            "transport": "http",
+            "url": "https://mcp.example.com/mcp",
+            "headers_env": {"Authorization": "ROSE_DOCS_TOKEN"},
+        })
+        self.assertEqual(item["headers_env"], {"Authorization": "ROSE_DOCS_TOKEN"})
+        self.assertNotIn("token-value", json.dumps(item))
+
+    def test_rejects_unsafe_remote_auth_mapping(self):
+        for mapping in (
+            {"Authorization": "bad variable"},
+            {"Bad\\r\\nHeader": "TOKEN"},
+            {"Authorization": ""},
+        ):
+            with self.subTest(mapping=mapping), self.assertRaises(ValueError):
+                validate_connector({
+                    "name": "Private Docs", "transport": "http",
+                    "url": "https://mcp.example.com/mcp", "headers_env": mapping,
+                })
+
     def test_rejects_credential_bearing_remote_url(self):
         unsafe_urls = (
             "https://user:password@mcp.example.com/mcp",
