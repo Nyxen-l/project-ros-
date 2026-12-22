@@ -95,6 +95,15 @@ class EntrypointTests(unittest.TestCase):
         self.assertIn("ROSE: Hello from the test provider.", output)
         self.assertEqual(provider.calls[0][0].role, "system")
 
+    def test_invalid_ollama_endpoint_is_reported_without_traceback(self):
+        errors = []
+        with patch("rose.__main__.load_launcher_settings", return_value={
+            "provider": "ollama", "model": "qwen2.5:3b", "base_url": "not-a-url"
+        }):
+            result = main(["--chat"], error_fn=errors.append)
+        self.assertEqual(result, 2)
+        self.assertTrue(any("could not start chat" in message.lower() for message in errors))
+
     def test_missing_provider_configuration_fails_without_entering_chat(self):
         errors = []
         with patch("rose.__main__.create_provider",
