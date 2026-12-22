@@ -1,5 +1,5 @@
-# Starter settings for the future ROSE desktop character HUD.
-# Not loaded by a desktop settings window yet.
+# Versioned starter defaults for the ROSE desktop character HUD.
+# User preferences are saved separately in character_config.local.toml.
 enabled = true
 quality = "low"
 size = 1.0

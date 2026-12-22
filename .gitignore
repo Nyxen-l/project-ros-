@@ -5,6 +5,9 @@ venv/
 .env
 .env.*
 !.env.example
+launcher_settings.toml
+connectors.json
+character_config.local.toml
 build/
 dist/
 *.egg-info/

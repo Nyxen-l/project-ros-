@@ -36,6 +36,14 @@ class CharacterEngineTests(unittest.TestCase):
         self.emit(AssistantEventType.REQUEST_FAILED, request_id="new")
         self.assertEqual(self.controller.state, CharacterState.ERROR)
 
+    def test_error_state_returns_to_idle_after_timeout(self):
+        controller = CharacterController(self.bus, error_timeout_seconds=0)
+        try:
+            self.bus.publish(AssistantEvent(AssistantEventType.REQUEST_FAILED, request_id="failed"))
+            self.assertEqual(controller.state, CharacterState.IDLE)
+        finally:
+            controller.close()
+
     def test_tts_and_interruption_control_mouth(self):
         self.emit(AssistantEventType.TTS_STARTED)
         self.emit(AssistantEventType.TTS_AUDIO_LEVEL, level=0.8)
