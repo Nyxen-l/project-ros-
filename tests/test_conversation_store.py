@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from rose.core.conversation_store import ConversationStore, ConversationStoreError
 from rose.core.providers import ChatMessage
@@ -20,6 +21,12 @@ class ConversationStoreTests(unittest.TestCase):
 
     def test_missing_file_loads_as_empty_conversation(self):
         self.assertEqual(self.store.load(), ())
+
+    def test_empty_xdg_data_home_uses_per_user_fallback(self):
+        from rose.core.conversation_store import default_conversation_path
+        with patch.dict("os.environ", {"XDG_DATA_HOME": ""}):
+            path = default_conversation_path()
+        self.assertEqual(path, Path.home() / ".local" / "share" / "project-rose" / "conversation.json")
 
     def test_round_trip_preserves_user_and_assistant_messages(self):
         messages = (ChatMessage("user", "Hello ROSE"), ChatMessage("assistant", "Hello!"))
