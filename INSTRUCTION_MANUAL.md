@@ -25,7 +25,7 @@ The launcher is the recommended entry point. Saving valid settings now returns s
 - **Save settings** to persist preferences.
 - **Open config folder** to open the project folder containing the settings files.
 
-Direct modes remain available: `python -m rose --desktop` for the HUD and `python -m rose --chat` for terminal chat.
+Direct modes remain available: `python -m rose --desktop` for the HUD and `python -m rose --chat` for terminal chat. Terminal chat uses the saved provider, model, and endpoint settings, with `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL` environment variables taking precedence when set.
 
 ## 3. Settings and credentials
 
