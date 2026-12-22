@@ -65,12 +65,16 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
     if args.chat:
         try:
             settings = load_launcher_settings()
-            provider = create_provider(
-                os.environ.get("ROSE_PROVIDER", settings["provider"]),
-                model=os.environ.get("ROSE_MODEL") or settings["model"],
-                base_url=os.environ.get("ROSE_BASE_URL", settings["base_url"]),
-            )
-        except ProviderError as error:
+            provider_name = os.environ.get("ROSE_PROVIDER", settings["provider"])
+            is_ollama = provider_name.strip().lower() == "ollama"
+            model = os.environ.get("ROSE_MODEL") or (
+                os.environ.get("OLLAMA_MODEL") if is_ollama else None
+            ) or settings["model"]
+            base_url = os.environ.get("ROSE_BASE_URL") or (
+                os.environ.get("OLLAMA_BASE_URL") if is_ollama else None
+            ) or settings["base_url"]
+            provider = create_provider(provider_name, model=model, base_url=base_url)
+        except (ProviderError, TypeError, ValueError) as error:
             report_error = error_fn or (lambda message: print(message, file=sys.stderr))
             report_error(f"ROSE could not start chat: {error}")
             return 2
