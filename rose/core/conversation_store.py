@@ -23,7 +23,8 @@ def default_conversation_path() -> Path:
         return root / "ProjectROSE" / "conversation.json"
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "ProjectROSE" / "conversation.json"
-    root = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
+    data_home = os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")
+    root = Path(data_home)
     return root / "project-rose" / "conversation.json"
 
 
