@@ -25,7 +25,7 @@ python -m rose --launcher
 
 The launcher has **Launch ROSE**, **General & AI**, and **Character** sections. General & AI lets you choose OpenAI or Ollama and configure the model and local endpoint. Settings are saved in \`launcher_settings.toml\` and \`character_config.toml\` in the project folder. API keys are not stored in either file.
 
-You can also start components directly:
+You can also start components directly. Terminal chat uses the same saved provider/model/endpoint settings as the desktop HUD (with `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL` environment overrides):
 
 \`\`\`powershell
 python -m rose --desktop
