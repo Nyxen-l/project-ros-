@@ -50,9 +50,12 @@ class EntrypointTests(unittest.TestCase):
     def test_chat_uses_configured_provider_and_conversation_session(self):
         provider, output = FakeProvider(), []
         prompts = iter(["  Hello ROSE  ", "/quit"])
-        with patch("rose.__main__.OpenAIChatProvider.from_env", return_value=provider):
+        with patch("rose.__main__.create_provider", return_value=provider) as create:
             result = main(["--chat"], input_fn=lambda prompt: next(prompts),
                           output_fn=output.append, error_fn=output.append)
+        create.assert_called_once_with(
+            "openai", model="gpt-4o-mini", base_url="http://127.0.0.1:11434"
+        )
         self.assertEqual(result, 0)
         self.assertEqual(len(provider.calls), 1)
         self.assertEqual(provider.calls[0][-1], ChatMessage("user", "Hello ROSE"))
@@ -61,11 +64,34 @@ class EntrypointTests(unittest.TestCase):
 
     def test_missing_provider_configuration_fails_without_entering_chat(self):
         errors = []
-        with patch("rose.__main__.OpenAIChatProvider.from_env",
+        with patch("rose.__main__.create_provider",
                    side_effect=ProviderError("OPENAI_API_KEY is not configured.")):
             result = main(["--chat"], error_fn=errors.append)
         self.assertEqual(result, 2)
         self.assertIn("OPENAI_API_KEY is not configured", errors[0])
+
+    
+    def test_chat_honors_local_provider_environment_overrides(self):
+        provider = FakeProvider()
+        prompts = iter(["/quit"])
+        settings = {
+            "provider": "openai",
+            "model": "gpt-4o-mini",
+            "base_url": "http://127.0.0.1:11434",
+        }
+        with patch("rose.__main__.load_launcher_settings", return_value=settings), \
+             patch.dict("rose.__main__.os.environ", {
+                 "ROSE_PROVIDER": "ollama",
+                 "ROSE_MODEL": "qwen2.5:7b",
+                 "ROSE_BASE_URL": "http://localhost:11434",
+             }), \
+             patch("rose.__main__.create_provider", return_value=provider) as create:
+            result = main(["--chat"], input_fn=lambda prompt: next(prompts),
+                          output_fn=lambda message: None)
+        self.assertEqual(result, 0)
+        create.assert_called_once_with(
+            "ollama", model="qwen2.5:7b", base_url="http://localhost:11434"
+        )
 
     def test_provider_failure_is_safe_and_chat_can_continue(self):
         session, output = AssistantSession(FailingOnceProvider()), []
