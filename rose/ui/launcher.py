@@ -107,7 +107,11 @@ def launch_launcher() -> int:
             self.ollama_check_process.readyReadStandardError.connect(self.read_ollama_check_output)
             self.ollama_check_process.finished.connect(self.ollama_check_finished)
             self.ollama_check_process.errorOccurred.connect(self.ollama_check_error)
-            self.character_config = load_character_config(self.root_dir / "character_config.local.toml")
+            local_character_config = self.root_dir / "character_config.local.toml"
+            legacy_character_config = self.root_dir / "character_config.toml"
+            self.character_config = load_character_config(
+                local_character_config if local_character_config.exists() else legacy_character_config
+            )
             self.launcher_config = load_launcher_settings()
             try:
                 self.connector_items = load_connector_configs(self.root_dir / "connectors.json")
