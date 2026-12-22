@@ -32,6 +32,14 @@ class OllamaChatProviderTests(unittest.TestCase):
         })
         self.assertIsInstance(self.provider, AIProvider)
 
+    @patch("rose.providers.ollama.urlopen")
+    def test_model_without_tag_matches_latest_installed_tag(self, mock_urlopen):
+        provider = OllamaChatProvider(model="llama3")
+        mock_urlopen.return_value = BytesIO(json.dumps({
+            "models": [{"name": "llama3:latest"}]
+        }).encode())
+        self.assertTrue(provider.model_is_installed())
+
     def test_custom_endpoint_and_timeout(self):
         provider = OllamaChatProvider(
             model="local-model", base_url="http://localhost:12000/", timeout=8
