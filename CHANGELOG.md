@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22
+
+- Updated terminal chat startup to use the same saved OpenAI/Ollama provider, model, and endpoint settings as the desktop HUD, with explicit `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL` environment overrides. Added regression coverage for default and local-provider selection.
+
 ## 2026-12-21
 
 - Corrected the instruction manual to match the implemented OpenAI/Ollama launcher selection and desktop startup integration. Documented remaining local-service discovery, installed-model listing, and connection-test limitations.
