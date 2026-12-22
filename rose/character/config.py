@@ -1,6 +1,7 @@
 """Validated character-engine settings and TOML loading."""
 from dataclasses import dataclass
 from pathlib import Path
+import logging
 import tomllib
 
 @dataclass(frozen=True, slots=True)
@@ -25,13 +26,25 @@ class CharacterConfig:
             raise ValueError("animation_intensity must be between 0 and 2.")
 
 def load_character_config(path: str | Path | None = None) -> CharacterConfig:
-    """Load validated character settings from the working or project directory."""
+    """Load settings safely; invalid files fall back to defaults."""
     if path is None:
-        working_copy = Path.cwd() / "character_config.toml"
-        project_copy = Path(__file__).resolve().parents[2] / "character_config.toml"
-        config_path = working_copy if working_copy.exists() else project_copy
+        project_root = Path(__file__).resolve().parents[2]
+        candidates = (
+            Path.cwd() / "character_config.local.toml",
+            Path.cwd() / "character_config.toml",
+            project_root / "character_config.local.toml",
+            project_root / "character_config.toml",
+        )
+        config_path = next((candidate for candidate in candidates if candidate.exists()), candidates[-1])
     else:
         config_path = Path(path)
     if not config_path.exists():
         return CharacterConfig()
-    return CharacterConfig(**tomllib.loads(config_path.read_text(encoding="utf-8")))
+    try:
+        data = tomllib.loads(config_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("configuration root must be a table")
+        return CharacterConfig(**data)
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError, TypeError, ValueError) as error:
+        logging.getLogger(__name__).warning("Ignoring invalid character settings at %s: %s", config_path, error)
+        return CharacterConfig()

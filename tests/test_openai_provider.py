@@ -153,6 +153,12 @@ class OpenAIChatProviderTests(unittest.TestCase):
         self.assertNotIn("test-secret", str(raised.exception))
 
     @patch("rose.providers.openai.urlopen")
+    def test_oversized_response_is_rejected(self, mock_urlopen):
+        mock_urlopen.return_value = BytesIO(b" " * (self.provider.MAX_RESPONSE_BYTES + 1))
+        with self.assertRaisesRegex(ProviderError, "4 MiB size limit"):
+            self.provider.complete(self.messages)
+
+    @patch("rose.providers.openai.urlopen")
     def test_invalid_json_is_reported(self, mock_urlopen):
         mock_urlopen.return_value = BytesIO(b"not-json")
         with self.assertRaisesRegex(ProviderError, "invalid JSON"):

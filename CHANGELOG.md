@@ -6,6 +6,26 @@
 
 ## 2026-12-21
 
+- Added launcher management for local stdio and remote HTTPS MCP connectors, JSON-array argument entry, environment-variable-based remote auth headers, bounded atomic connector configuration storage, and a **Test enabled connectors** action backed by the explicit connectivity/discovery command.
+- Added a permission-first connector runtime: discovered tools are not automatically approved; destructive and unknown-risk tools remain blocked.
+- Hardened MCP and direct REST endpoint validation, response size limits, and safe error reporting. Conversational MCP tool routing remains future work.
+- Added a one-command Windows installer with optional MCP support and a no-launch mode; ignored generated launcher, connector, and character preferences in Git.
+- Added Ollama model discovery, a CLI health check, and a launcher button to verify the local service and show installed models. Set the default local model to the lighter qwen2.5:3b option.
+
+## 2026-12-21
+
+- Hardened launcher and character configuration loading so malformed or unreadable TOML falls back to safe defaults with a warning.
+- Connected terminal chat to the configured OpenAI/Ollama provider factory and saved launcher preferences.
+- Removed inherited OpenAI credentials from Ollama child processes and retain entered API keys only after a successful process launch.
+- Bounded OpenAI response reads to 4 MiB and normalized malformed Ollama HTTP protocol failures.
+- Added timed recovery from the character ERROR state and regression tests for the startup/provider edge cases.
+
+## 2026-12-21
+
+- Added bounded local desktop conversation history with startup restore, a New conversation clear action, atomic JSON persistence, and privacy safeguards that exclude system prompts and credentials. Documented local plaintext storage and retention limits.
+
+## 2026-12-21
+
 - Corrected the instruction manual to match the implemented OpenAI/Ollama launcher selection and desktop startup integration. Documented remaining local-service discovery, installed-model listing, and connection-test limitations.
 
 ## 2026-12-20

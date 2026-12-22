@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.13"]
+        python-version: ["3.11", "3.13", "3.14"]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -34,8 +34,12 @@ jobs:
         run: python -m compileall -q rose tests
 
   desktop-smoke:
-    name: PyQt6 character render smoke test
+    name: PyQt6 launcher smoke (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.13", "3.14"]
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
@@ -44,8 +48,29 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python-version }}
+      - name: Install Qt runtime libraries
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
       - name: Install desktop extra
         run: python -m pip install -e ".[desktop]"
       - name: Render character widget offscreen
-        run: python -m unittest tests.test_qt_character -v
+        run: python -m unittest tests.test_qt_character tests.test_qt_launcher -v
+
+  windows-install:
+    name: Windows installer smoke test
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Run the Windows installer without launching the UI
+        shell: pwsh
+        run: |
+          Set-ExecutionPolicy -Scope Process Bypass
+          .\install.ps1 -WithMcp -NoLaunch
+          $env:QT_QPA_PLATFORM = "offscreen"
+          & .\.venv\Scripts\python.exe -m unittest tests.test_qt_character tests.test_qt_launcher -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

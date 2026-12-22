@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -17,18 +18,25 @@ def load_launcher_settings(path: str | Path | None = None) -> dict[str, str]:
     settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
     if not settings_path.exists():
         return {"provider": "openai", "model": "gpt-4o-mini", "base_url": "http://127.0.0.1:11434"}
-    data = tomllib.loads(settings_path.read_text(encoding="utf-8"))
-    ai = data.get("ai", {})
-    provider = ai.get("provider", "openai")
-    model = ai.get("model", "gpt-4o-mini")
-    base_url = ai.get("base_url", "http://127.0.0.1:11434")
-    if provider not in {"openai", "ollama"}:
-        provider = "openai"
-    if not isinstance(model, str) or not model.strip():
-        model = "gpt-4o-mini" if provider == "openai" else ""
-    if not isinstance(base_url, str) or not base_url.strip():
-        base_url = "http://127.0.0.1:11434"
-    return {"provider": provider, "model": model.strip(), "base_url": base_url.strip()}
+    try:
+        data = tomllib.loads(settings_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not isinstance(data.get("ai", {}), dict):
+            raise ValueError("settings must contain an [ai] table")
+        ai = data.get("ai", {})
+        provider = ai.get("provider", "openai")
+        if provider not in {"openai", "ollama"}:
+            raise ValueError("unknown provider")
+        model = ai.get("model")
+        if not isinstance(model, str) or not model.strip():
+            model = "gpt-4o-mini" if provider == "openai" else "qwen2.5:3b"
+        base_url = ai.get("base_url", "http://127.0.0.1:11434")
+        if not isinstance(base_url, str) or not base_url.strip():
+            base_url = "http://127.0.0.1:11434"
+        return {"provider": provider, "model": model.strip(), "base_url": base_url.strip()}
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError, TypeError, ValueError) as error:
+        import logging
+        logging.getLogger(__name__).warning("Ignoring invalid launcher settings at %s: %s", settings_path, error)
+        return {"provider": "openai", "model": "gpt-4o-mini", "base_url": "http://127.0.0.1:11434"}
 
 
 def save_launcher_settings(model: str, path: str | Path | None = None, *, provider: str = "openai", base_url: str = "http://127.0.0.1:11434") -> None:
@@ -43,8 +51,10 @@ def save_launcher_settings(model: str, path: str | Path | None = None, *, provid
 
     if not clean_model or has_toml_control_characters(clean_model):
         raise ValueError("Enter a valid model name without control characters.")
-    if not clean_url or has_toml_control_characters(clean_url):
+    if clean_provider == "ollama" and (not clean_url or has_toml_control_characters(clean_url)):
         raise ValueError("Enter a valid local AI endpoint without control characters.")
+    if not clean_url:
+        clean_url = "http://127.0.0.1:11434"
     settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
     escaped_model = clean_model.replace("\\", "\\\\").replace('"', '\\"')
     escaped_url = clean_url.replace("\\", "\\\\").replace('"', '\\"')
@@ -61,12 +71,12 @@ def save_launcher_settings(model: str, path: str | Path | None = None, *, provid
 def launch_launcher() -> int:
     """Show the ROSE launcher. PyQt6 remains an optional dependency."""
     try:
-        from PyQt6.QtCore import QTimer, QUrl
+        from PyQt6.QtCore import QProcess, QTimer, QUrl, Qt
         from PyQt6.QtGui import QFont, QDesktopServices
         from PyQt6.QtWidgets import (
             QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
             QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMessageBox,
-            QPushButton, QTabWidget, QVBoxLayout, QWidget,
+            QPushButton, QTabWidget, QVBoxLayout, QWidget, QListWidget, QListWidgetItem,
         )
     except ImportError as error:
         raise RuntimeError(
@@ -75,6 +85,7 @@ def launch_launcher() -> int:
         ) from error
 
     from rose.character.config import load_character_config
+    from rose.connectors.config import load_connector_configs, save_connector_configs, validate_connector
 
     class LauncherWindow(QMainWindow):
         def __init__(self):
@@ -84,8 +95,30 @@ def launch_launcher() -> int:
             self.resize(760, 620)
             self.root_dir = project_root()
             self.process: subprocess.Popen | None = None
-            self.character_config = load_character_config(self.root_dir / "character_config.toml")
+            self.connector_check_process = QProcess(self)
+            self.connector_check_output = []
+            self.connector_check_process.readyReadStandardOutput.connect(self.read_connector_check_output)
+            self.connector_check_process.readyReadStandardError.connect(self.read_connector_check_output)
+            self.connector_check_process.finished.connect(self.connector_check_finished)
+            self.connector_check_process.errorOccurred.connect(self.connector_check_error)
+            self.ollama_check_process = QProcess(self)
+            self.ollama_check_output = []
+            self.ollama_check_process.readyReadStandardOutput.connect(self.read_ollama_check_output)
+            self.ollama_check_process.readyReadStandardError.connect(self.read_ollama_check_output)
+            self.ollama_check_process.finished.connect(self.ollama_check_finished)
+            self.ollama_check_process.errorOccurred.connect(self.ollama_check_error)
+            local_character_config = self.root_dir / "character_config.local.toml"
+            legacy_character_config = self.root_dir / "character_config.toml"
+            self.character_config = load_character_config(
+                local_character_config if local_character_config.exists() else legacy_character_config
+            )
             self.launcher_config = load_launcher_settings()
+            try:
+                self.connector_items = load_connector_configs(self.root_dir / "connectors.json")
+            except ValueError as error:
+                import logging
+                logging.getLogger(__name__).warning("Connector settings were ignored: %s", error)
+                self.connector_items = []
 
             root = QWidget()
             root.setObjectName("root")
@@ -171,7 +204,55 @@ def launch_launcher() -> int:
             character_form.addRow("Voice sync", self.voice_sync)
             character_form.addRow("Animation intensity", self.intensity)
 
+            connectors = QWidget()
+            connectors_layout = QVBoxLayout(connectors)
+            connectors_layout.setContentsMargins(18, 18, 18, 18)
+            connector_note = QLabel(
+                "Add local MCP servers or remote HTTPS MCP endpoints. Connector tools are not automatically approved or executed."
+            )
+            connector_note.setWordWrap(True)
+            connector_note.setObjectName("muted")
+            self.connector_list = QListWidget()
+            self.connector_list.setMinimumHeight(120)
+            self.connector_list.itemChanged.connect(self.connector_item_changed)
+            connectors_layout.addWidget(connector_note)
+            connectors_layout.addWidget(self.connector_list, 1)
+
+            connector_form = QFormLayout()
+            self.connector_name = QLineEdit()
+            self.connector_name.setPlaceholderText("e.g. Local Filesystem")
+            self.connector_transport = QComboBox()
+            self.connector_transport.addItems(["stdio", "http"])
+            self.connector_command = QLineEdit()
+            self.connector_command.setPlaceholderText("e.g. npx")
+            self.connector_args = QLineEdit()
+            self.connector_args.setPlaceholderText('JSON array, e.g. ["-y", "server", "C:\\\\Folder"]')
+            self.connector_url = QLineEdit()
+            self.connector_url.setPlaceholderText("https://server.example/mcp")
+            self.connector_headers_env = QLineEdit()
+            self.connector_headers_env.setPlaceholderText('{"Authorization": "ROSE_DOCS_TOKEN"}')
+            connector_form.addRow("Connector name", self.connector_name)
+            connector_form.addRow("Transport", self.connector_transport)
+            connector_form.addRow("Local executable", self.connector_command)
+            connector_form.addRow("Local arguments", self.connector_args)
+            connector_form.addRow("Remote HTTPS URL", self.connector_url)
+            connector_form.addRow("Auth header → env var JSON", self.connector_headers_env)
+            connectors_layout.addLayout(connector_form)
+            connector_actions = QHBoxLayout()
+            add_connector_button = QPushButton("Add connector")
+            add_connector_button.clicked.connect(self.add_connector)
+            remove_connector_button = QPushButton("Remove selected")
+            remove_connector_button.clicked.connect(self.remove_connector)
+            check_connectors_button = QPushButton("Test enabled connectors")
+            check_connectors_button.clicked.connect(self.check_connectors)
+            connector_actions.addWidget(add_connector_button)
+            connector_actions.addWidget(remove_connector_button)
+            connector_actions.addWidget(check_connectors_button)
+            connectors_layout.addLayout(connector_actions)
+            self.refresh_connector_list()
+
             self.tabs.addTab(general, "General & AI")
+            self.tabs.addTab(connectors, "Connectors")
             self.tabs.addTab(character, "Character")
             layout.addWidget(self.tabs, 1)
 
@@ -179,6 +260,9 @@ def launch_launcher() -> int:
             self.status = QLabel("CONFIGURATION READY")
             self.status.setObjectName("status")
             actions.addWidget(self.status, 1)
+            test_ollama_button = QPushButton("Test Ollama")
+            test_ollama_button.clicked.connect(self.check_ollama)
+            actions.addWidget(test_ollama_button)
             folder_button = QPushButton("Open config folder")
             folder_button.clicked.connect(
                 lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.root_dir)))
@@ -224,6 +308,163 @@ def launch_launcher() -> int:
             self.api_status.setVisible(not is_local)
             if is_local:
                 self.api_key.clear()
+                if not self.model.text().strip() or self.model.text().strip() == "gpt-4o-mini":
+                    self.model.setText("qwen2.5:3b")
+                self.model.setPlaceholderText("qwen2.5:3b")
+            else:
+                if not self.model.text().strip() or self.model.text().strip() == "qwen2.5:3b":
+                    self.model.setText("gpt-4o-mini")
+                self.model.setPlaceholderText("gpt-4o-mini")
+
+        def refresh_connector_list(self):
+            self.connector_list.blockSignals(True)
+            self.connector_list.clear()
+            for connector in self.connector_items:
+                target = connector.get("command", "") if connector["transport"] == "stdio" else connector.get("url", "")
+                item = QListWidgetItem(f'{connector["name"]}  •  {connector["transport"].upper()}  •  {target}')
+                item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                item.setCheckState(
+                    Qt.CheckState.Checked if connector.get("enabled", True)
+                    else Qt.CheckState.Unchecked
+                )
+                item.setData(256, connector["name"])
+                self.connector_list.addItem(item)
+            self.connector_list.blockSignals(False)
+
+        def connector_item_changed(self, item):
+            name = item.data(256)
+            for connector in self.connector_items:
+                if connector["name"] == name:
+                    connector["enabled"] = item.checkState() == Qt.CheckState.Checked
+                    break
+
+        def add_connector(self):
+            try:
+                if self.connector_transport.currentText() == "stdio":
+                    raw_args = self.connector_args.text().strip()
+                    args = json.loads(raw_args) if raw_args else []
+                    if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
+                        raise ValueError("Local MCP arguments must be a JSON array of strings.")
+                    connector = validate_connector({
+                        "name": self.connector_name.text(),
+                        "transport": "stdio",
+                        "command": self.connector_command.text(),
+                        "args": args,
+                        "enabled": True,
+                    })
+                else:
+                    raw_headers = self.connector_headers_env.text().strip()
+                    headers_env = json.loads(raw_headers) if raw_headers else {}
+                    if not isinstance(headers_env, dict):
+                        raise ValueError("Remote MCP auth mapping must be a JSON object.")
+                    connector = validate_connector({
+                        "name": self.connector_name.text(),
+                        "transport": "http",
+                        "url": self.connector_url.text(),
+                        "headers_env": headers_env,
+                        "enabled": True,
+                    })
+                if any(item["name"].casefold() == connector["name"].casefold()
+                       for item in self.connector_items):
+                    raise ValueError("A connector with that name already exists.")
+            except ValueError as error:
+                QMessageBox.warning(self, "Invalid connector", str(error))
+                return
+            self.connector_items.append(connector)
+            self.refresh_connector_list()
+            self.status.setText("CONNECTOR ADDED — SAVE SETTINGS")
+
+        def remove_connector(self):
+            row = self.connector_list.currentRow()
+            if row < 0:
+                return
+            self.connector_items.pop(row)
+            self.refresh_connector_list()
+            self.status.setText("CONNECTOR REMOVED — SAVE SETTINGS")
+
+        def check_connectors(self):
+            if self.connector_check_process.state() != QProcess.ProcessState.NotRunning:
+                self.status.setText("CONNECTOR CHECK ALREADY RUNNING")
+                return
+            if not self.save_settings():
+                return
+            self.connector_check_output.clear()
+            self.connector_check_process.setWorkingDirectory(str(self.root_dir))
+            self.connector_check_process.start(
+                sys.executable, ["-m", "rose", "--connectors-check"]
+            )
+            self.status.setText("CHECKING ENABLED CONNECTORS...")
+
+        def read_connector_check_output(self):
+            output = bytes(self.connector_check_process.readAllStandardOutput()).decode(
+                "utf-8", errors="replace"
+            )
+            errors = bytes(self.connector_check_process.readAllStandardError()).decode(
+                "utf-8", errors="replace"
+            )
+            if output:
+                self.connector_check_output.append(output)
+            if errors:
+                self.connector_check_output.append(errors)
+
+        def connector_check_error(self, process_error):
+            if process_error == QProcess.ProcessError.FailedToStart:
+                self.status.setText("CONNECTOR CHECK COULD NOT START")
+                QMessageBox.warning(
+                    self, "Connector check", "ROSE could not start the connector check process."
+                )
+
+        def connector_check_finished(self, exit_code, exit_status):
+            self.read_connector_check_output()
+            details = "".join(self.connector_check_output).strip()
+            if exit_code == 0:
+                self.status.setText("CONNECTOR CHECK COMPLETE")
+                QMessageBox.information(self, "Connector check", details or "No enabled connectors are configured.")
+            else:
+                self.status.setText("CONNECTOR CHECK NEEDS ATTENTION")
+                QMessageBox.warning(self, "Connector check", details or "The connector check could not complete.")
+
+        def check_ollama(self):
+            if self.ollama_check_process.state() != QProcess.ProcessState.NotRunning:
+                self.status.setText("OLLAMA CHECK ALREADY RUNNING")
+                return
+            if not self.save_settings():
+                return
+            self.ollama_check_output.clear()
+            self.ollama_check_process.setWorkingDirectory(str(self.root_dir))
+            self.ollama_check_process.start(
+                sys.executable, ["-m", "rose", "--ollama-check"]
+            )
+            self.status.setText("CHECKING LOCAL OLLAMA SERVICE...")
+
+        def read_ollama_check_output(self):
+            output = bytes(self.ollama_check_process.readAllStandardOutput()).decode(
+                "utf-8", errors="replace"
+            )
+            errors = bytes(self.ollama_check_process.readAllStandardError()).decode(
+                "utf-8", errors="replace"
+            )
+            if output:
+                self.ollama_check_output.append(output)
+            if errors:
+                self.ollama_check_output.append(errors)
+
+        def ollama_check_finished(self, exit_code, exit_status):
+            self.read_ollama_check_output()
+            details = "".join(self.ollama_check_output).strip()
+            if exit_code == 0:
+                self.status.setText("OLLAMA CHECK COMPLETE")
+                QMessageBox.information(self, "Ollama check", details or "Ollama is reachable.")
+            else:
+                self.status.setText("OLLAMA CHECK NEEDS ATTENTION")
+                QMessageBox.warning(self, "Ollama check", details or "Ollama could not be reached.")
+
+        def ollama_check_error(self, process_error):
+            if process_error == QProcess.ProcessError.FailedToStart:
+                self.status.setText("OLLAMA CHECK COULD NOT START")
+                QMessageBox.warning(
+                    self, "Ollama check", "ROSE could not start the Ollama check process."
+                )
 
         def save_settings(self) -> bool:
             try:
@@ -239,7 +480,8 @@ def launch_launcher() -> int:
                     f"voice_sync = {str(self.voice_sync.isChecked()).lower()}\n"
                     f"animation_intensity = {self.intensity.value():.2f}\n"
                 )
-                (self.root_dir / "character_config.toml").write_text(config, encoding="utf-8")
+                (self.root_dir / "character_config.local.toml").write_text(config, encoding="utf-8")
+                save_connector_configs(self.connector_items, self.root_dir / "connectors.json")
             except (OSError, ValueError) as error:
                 QMessageBox.critical(self, "Could not save settings", str(error))
                 return False
@@ -263,15 +505,17 @@ def launch_launcher() -> int:
             env["ROSE_BASE_URL"] = self.base_url.text().strip()
             env["OPENAI_MODEL"] = self.model.text().strip()
             entered_key = self.api_key.text().strip()
-            if entered_key:
+            if self.provider.currentData() == "ollama":
+                env.pop("OPENAI_API_KEY", None)
+            elif entered_key:
                 env["OPENAI_API_KEY"] = entered_key
-            self.api_key.clear()
             try:
                 self.process = subprocess.Popen(
                     [sys.executable, "-m", "rose", "--desktop"],
                     cwd=self.root_dir,
                     env=env,
                 )
+                self.api_key.clear()
                 self.status.setText("ROSE DESKTOP STARTED")
             except OSError as error:
                 QMessageBox.critical(self, "Launch failed", str(error))

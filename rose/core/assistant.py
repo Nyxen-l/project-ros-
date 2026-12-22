@@ -39,6 +39,21 @@ class AssistantSession:
     def history(self) -> tuple[ChatMessage, ...]:
         return tuple(self._history)
 
+    def restore_history(self, messages: Sequence[ChatMessage]) -> None:
+        """Replace the in-memory transcript with validated user/assistant turns."""
+        if isinstance(messages, (str, bytes)) or not isinstance(messages, Sequence):
+            raise TypeError("messages must be a sequence of ChatMessage values.")
+        restored = []
+        for message in messages:
+            if not isinstance(message, ChatMessage):
+                raise TypeError("messages must contain only ChatMessage values.")
+            if message.role not in ("user", "assistant"):
+                raise ValueError("Conversation history cannot contain system messages.")
+            restored.append(message)
+        if self._max_history_turns is not None:
+            restored = restored[-(self._max_history_turns * 2):]
+        self._history = restored
+
     def _publish(self, event_type: AssistantEventType, request_id: str) -> None:
         if self._event_bus is not None:
             self._event_bus.publish(AssistantEvent(event_type, request_id=request_id))

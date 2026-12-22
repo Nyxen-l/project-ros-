@@ -32,12 +32,52 @@ class OllamaChatProviderTests(unittest.TestCase):
         })
         self.assertIsInstance(self.provider, AIProvider)
 
+    @patch("rose.providers.ollama.urlopen")
+    def test_model_without_tag_matches_latest_installed_tag(self, mock_urlopen):
+        provider = OllamaChatProvider(model="llama3")
+        mock_urlopen.return_value = BytesIO(json.dumps({
+            "models": [{"name": "llama3:latest"}]
+        }).encode())
+        self.assertTrue(provider.model_is_installed())
+
     def test_custom_endpoint_and_timeout(self):
         provider = OllamaChatProvider(
             model="local-model", base_url="http://localhost:12000/", timeout=8
         )
         self.assertEqual(provider.endpoint, "http://localhost:12000/api/chat")
         self.assertEqual(provider.timeout, 8.0)
+
+    @patch("rose.providers.ollama.urlopen")
+    def test_lists_installed_models(self, mock_urlopen):
+        mock_urlopen.return_value = BytesIO(json.dumps({
+            "models": [{"name": "qwen2.5:7b"}, {"name": "llama3.2:3b"}, {}],
+        }).encode())
+        self.assertEqual(
+            self.provider.list_models(),
+            ("qwen2.5:7b", "llama3.2:3b"),
+        )
+        request = mock_urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, "http://127.0.0.1:11434/api/tags")
+        self.assertEqual(request.get_method(), "GET")
+
+    @patch("rose.providers.ollama.urlopen")
+    def test_model_is_installed_uses_discovered_model_names(self, mock_urlopen):
+        mock_urlopen.return_value = BytesIO(json.dumps({
+            "models": [{"name": "qwen2.5:7b"}],
+        }).encode())
+        self.assertTrue(self.provider.model_is_installed())
+
+    @patch("rose.providers.ollama.urlopen")
+    def test_invalid_model_list_response_is_reported(self, mock_urlopen):
+        mock_urlopen.return_value = BytesIO(b"not-json")
+        with self.assertRaisesRegex(ProviderError, "invalid model-list"):
+            self.provider.list_models()
+
+    @patch("rose.providers.ollama.urlopen")
+    def test_oversized_model_list_is_rejected(self, mock_urlopen):
+        mock_urlopen.return_value = BytesIO(b" " * (self.provider.MAX_RESPONSE_BYTES + 1))
+        with self.assertRaisesRegex(ProviderError, "4 MiB size limit"):
+            self.provider.list_models()
 
     def test_invalid_configuration_is_rejected(self):
         for kwargs in (
@@ -86,6 +126,13 @@ class OllamaChatProviderTests(unittest.TestCase):
     @patch("rose.providers.ollama.urlopen")
     def test_network_error_is_sanitized(self, mock_urlopen):
         mock_urlopen.side_effect = URLError("connection refused")
+        with self.assertRaisesRegex(ProviderError, "local Ollama service"):
+            self.provider.complete(self.messages)
+
+    @patch("rose.providers.ollama.urlopen")
+    def test_bad_http_protocol_is_sanitized(self, mock_urlopen):
+        from http.client import BadStatusLine
+        mock_urlopen.side_effect = BadStatusLine("bad response")
         with self.assertRaisesRegex(ProviderError, "local Ollama service"):
             self.provider.complete(self.messages)
 
