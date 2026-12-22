@@ -91,7 +91,9 @@ class OllamaChatProvider:
     def model_is_installed(self) -> bool:
         """Check whether the configured model appears in the local model list."""
         models = self.list_models()
-        return self.model in models
+        configured = self.model if ":" in self.model else f"{self.model}:latest"
+        installed = {name if ":" in name else f"{name}:latest" for name in models}
+        return configured in installed
 
     def complete(self, messages: Sequence[ChatMessage]) -> ChatResponse:
         """Return one assistant response, rejecting oversized service replies."""
