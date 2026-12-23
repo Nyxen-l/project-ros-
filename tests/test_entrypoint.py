@@ -70,7 +70,22 @@ class EntrypointTests(unittest.TestCase):
         self.assertEqual(result, 2)
         self.assertIn("OPENAI_API_KEY is not configured", errors[0])
 
-    
+    def test_invalid_launcher_settings_fail_cleanly_before_chat(self):
+        errors = []
+        input_calls = []
+        with patch("rose.__main__.load_launcher_settings",
+                   side_effect=ValueError("invalid TOML")):
+            result = main(
+                ["--chat"],
+                input_fn=lambda prompt: input_calls.append(prompt),
+                error_fn=errors.append,
+            )
+        self.assertEqual(result, 2)
+        self.assertEqual(input_calls, [])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Check launcher_settings.toml", errors[0])
+        self.assertNotIn("invalid TOML", errors[0])
+
     def test_chat_honors_local_provider_environment_overrides(self):
         provider = FakeProvider()
         prompts = iter(["/quit"])
