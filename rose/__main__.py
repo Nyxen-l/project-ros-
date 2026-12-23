@@ -60,16 +60,22 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
             report_error(f"ROSE launcher could not start: {error}")
             return 2
     if args.chat:
+        report_error = error_fn or (lambda message: print(message, file=sys.stderr))
         try:
             settings = load_launcher_settings()
-            provider_name = os.environ.get("ROSE_PROVIDER", settings["provider"])
-            model = os.environ.get("ROSE_MODEL", settings["model"])
-            base_url = os.environ.get("ROSE_BASE_URL", settings["base_url"])
+        except (OSError, ValueError):
+            report_error(
+                "ROSE could not load launcher settings. Check launcher_settings.toml and try again."
+            )
+            return 2
+        provider_name = os.environ.get("ROSE_PROVIDER", settings["provider"])
+        model = os.environ.get("ROSE_MODEL", settings["model"])
+        base_url = os.environ.get("ROSE_BASE_URL", settings["base_url"])
+        try:
             provider = create_provider(
                 provider_name, model=model, base_url=base_url
             )
         except ProviderError as error:
-            report_error = error_fn or (lambda message: print(message, file=sys.stderr))
             report_error(f"ROSE could not start chat: {error}")
             return 2
         return run_chat(AssistantSession(provider, system_prompt=DEFAULT_SYSTEM_PROMPT),
