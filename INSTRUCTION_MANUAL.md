@@ -25,7 +25,7 @@ The launcher is the recommended entry point. Saving valid settings now returns s
 - **Save settings** to persist preferences.
 - **Open config folder** to open the project folder containing the settings files.
 
-Direct modes remain available: `python -m rose --desktop` for the HUD and `python -m rose --chat` for terminal chat. Terminal chat uses the saved provider, model, and endpoint settings, with `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL` environment variables taking precedence when set.
+Direct modes remain available: `python -m rose --desktop` for the HUD and `python -m rose --chat` for terminal chat. Terminal chat uses the saved provider, model, and endpoint settings, with `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL` environment variables taking precedence when set. If launcher settings contain malformed TOML or cannot be read, terminal chat exits with a concise settings error rather than starting with guessed defaults; check or repair `launcher_settings.toml` and retry.
 
 ## 3. Settings and credentials
 
@@ -51,7 +51,7 @@ provider = create_provider("ollama", model="your-local-model")
 
 A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama endpoint configuration accepts valid HTTP(S) base URLs only; embedded credentials, query strings, and URL fragments are rejected before connecting. Keep authentication material out of the endpoint field.
 
-Ollama. Ollama connects to a locally hosted service (default: http://127.0.0.1:11434) and requires a model already available to that service. Construct it with OllamaChatProvider(model="your-model") or provide a custom base_url and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher now exposes OpenAI and Ollama selection and passes the saved configuration into the desktop session. OpenAI credentials remain environment-only and are never saved.
+Ollama connects to a locally hosted service (default: `http://127.0.0.1:11434`) and requires a model already available to that service. Construct it with `OllamaChatProvider(model="your-model")` or provide a custom `base_url` and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher now exposes OpenAI and Ollama selection and passes the saved configuration into the desktop session. OpenAI credentials remain environment-only and are never saved.
 
 ## 5. Tests
 
