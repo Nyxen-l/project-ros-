@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23
+
+- Made terminal chat startup fail cleanly when launcher settings cannot be read or contain malformed TOML. ROSE now gives a concise recovery hint without exposing parser details or entering the chat loop. Added a regression test for malformed settings.
+
 ## 2026-12-22
 
 - Updated terminal chat startup to use the same saved OpenAI/Ollama provider, model, and endpoint settings as the desktop HUD, with explicit `ROSE_PROVIDER`, `ROSE_MODEL`, and `ROSE_BASE_URL` environment overrides. Added regression coverage for default and local-provider selection.
@@ -71,9 +75,6 @@
 - Added editable OpenAI model selection and a masked API-key field. API keys are passed only to the launched process and are never written to configuration files.
 - Added persistent character visibility, animation quality, scale, HUD position, voice-sync toggle, and animation-intensity settings.
 - Added launcher preference persistence and tests for settings round-tripping and invalid model values.
-
-## 2026-12-05
-
 - Added an optional PyQt6 desktop HUD launched with `python -m rose --desktop`; the existing terminal chat remains available with `--chat`.
 - Added an original procedural vector character renderer with idle breathing, timed blinking, mouse gaze, state-driven listening/thinking/sleeping/happy/error expressions, and a crimson/electric-blue HUD palette.
 - Connected the desktop chat window to the existing `AssistantSession` and `EventBus`; requests run on a worker thread so provider latency does not freeze the interface.
