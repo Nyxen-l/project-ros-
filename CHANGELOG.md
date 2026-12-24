@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24
+
+- Added read-only Ollama model discovery using the documented OpenAI-compatible `GET /v1/models` endpoint. The helper validates the configured endpoint, bounds response reads to 1 MiB, applies a short timeout, and rejects malformed model-list payloads. Added mocked regression tests; launcher model dropdown integration remains the next step.
+
 ## 2026-12-23
 
 - Made terminal chat startup fail cleanly when launcher settings cannot be read or contain malformed TOML. ROSE now gives a concise recovery hint without exposing parser details or entering the chat loop. Added a regression test for malformed settings.
