@@ -2,7 +2,7 @@
 from io import BytesIO
 import json
 import unittest
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from unittest.mock import patch
 
 from rose.core.providers import ProviderError
@@ -50,6 +50,26 @@ class OllamaModelDiscoveryTests(unittest.TestCase):
         mock_urlopen.side_effect = URLError("private connection detail")
         with self.assertRaisesRegex(ProviderError, "configured Ollama service"):
             list_ollama_models()
+
+    @patch("rose.providers.ollama_models.urlopen")
+    def test_http_error_does_not_expose_server_body(self, mock_urlopen):
+        private_body = b"private proxy detail: internal host and credentials"
+        mock_urlopen.side_effect = HTTPError(
+            "http://127.0.0.1:11434/v1/models",
+            401,
+            "Unauthorized",
+            {},
+            BytesIO(private_body),
+        )
+        with self.assertRaises(ProviderError) as caught:
+            list_ollama_models()
+
+        self.assertEqual(
+            str(caught.exception),
+            "Ollama model discovery failed with HTTP 401.",
+        )
+        self.assertNotIn("private", str(caught.exception))
+        self.assertNotIn("credentials", str(caught.exception))
 
     @patch("rose.providers.ollama_models.urlopen")
     def test_malformed_or_unsupported_payload_is_rejected(self, mock_urlopen):
