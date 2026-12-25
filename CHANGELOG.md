@@ -1,3 +1,7 @@
+## 2026-12-25
+
+- Added a regression test proving that Ollama model-discovery HTTP errors expose only the status code and do not leak response-body details from a local service or proxy.
+
 # Changelog
 
 ## 2026-12-24
