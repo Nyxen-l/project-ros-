@@ -1,3 +1,7 @@
+## 2026-12-26
+
+- Verified the December 25 Ollama HTTP-error redaction regression in the complete GitHub Actions suite: Python 3.11, Python 3.13, and the PyQt6 character-render smoke test all passed. The Discord log workflow also completed successfully; its job result confirms workflow completion, not independent delivery verification.
+
 ## 2026-12-25
 
 - Added a regression test proving that Ollama model-discovery HTTP errors expose only the status code and do not leak response-body details from a local service or proxy.
