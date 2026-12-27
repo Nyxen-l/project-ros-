@@ -55,7 +55,7 @@ def main(argv: Sequence[str] | None = None, *, input_fn: Callable[[str], str] = 
         try:
             from rose.ui.launcher import launch_launcher
             return launch_launcher()
-        except (ImportError, RuntimeError) as error:
+        except (ImportError, RuntimeError, ValueError) as error:
             report_error = error_fn or (lambda message: print(message, file=sys.stderr))
             report_error(f"ROSE launcher could not start: {error}")
             return 2
