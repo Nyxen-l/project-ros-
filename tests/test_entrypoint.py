@@ -155,6 +155,34 @@ class LauncherSettingsTests(unittest.TestCase):
                 "base_url": "http://127.0.0.1:11434",
             })
 
+    def test_malformed_launcher_settings_raise_actionable_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "launcher_settings.toml"
+            path.write_text("[ai\\nprovider = 'ollama'\\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "malformed"):
+                load_launcher_settings(path)
+
+    def test_non_table_ai_settings_are_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "launcher_settings.toml"
+            path.write_text('ai = "ollama"\\n', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, r"\\[ai\\] section"):
+                load_launcher_settings(path)
+
+    def test_unreadable_launcher_settings_raise_actionable_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "launcher_settings.toml"
+            path.mkdir()
+            with self.assertRaisesRegex(ValueError, "Could not read"):
+                load_launcher_settings(path)
+
+    def test_launcher_reports_settings_errors_without_traceback(self):
+        errors = []
+        with patch("rose.ui.launcher.launch_launcher", side_effect=ValueError("malformed settings")):
+            result = main(["--launcher"], error_fn=errors.append)
+        self.assertEqual(result, 2)
+        self.assertEqual(errors, ["ROSE launcher could not start: malformed settings"])
+
     def test_invalid_provider_is_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(ValueError):
