@@ -158,14 +158,14 @@ class LauncherSettingsTests(unittest.TestCase):
     def test_malformed_launcher_settings_raise_actionable_error(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "launcher_settings.toml"
-            path.write_text("[ai\\nprovider = 'ollama'\\n", encoding="utf-8")
+            path.write_text("[ai\nprovider = 'ollama'\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "malformed"):
                 load_launcher_settings(path)
 
     def test_non_table_ai_settings_are_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "launcher_settings.toml"
-            path.write_text('ai = "ollama"\\n', encoding="utf-8")
+            path.write_text('ai = "ollama"\n', encoding="utf-8")
             with self.assertRaisesRegex(ValueError, r"\\[ai\\] section"):
                 load_launcher_settings(path)
 
