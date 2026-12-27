@@ -18,7 +18,7 @@ python -m pip install -e ".[desktop]"
 python -m rose --launcher
 ```
 
-The launcher is the recommended entry point. Saving valid settings now returns success to the launch flow, so **Launch ROSE** proceeds to start the desktop HUD after saving. It provides:
+The launcher is the recommended entry point. Saving valid settings now returns success to the launch flow, so **Launch ROSE** proceeds to start the desktop HUD after saving. If `launcher_settings.toml` cannot be read, contains malformed TOML, or has a non-table `[ai]` value, the launcher exits with a concise configuration error; correct the file and retry. It provides:
 - **Launch ROSE** to start the animated chat HUD in a separate process.
 - **General & AI** to select OpenAI or Ollama, configure the model and local endpoint, and optionally enter an OpenAI API key for one launch.
 - **Character** to enable/disable the character and adjust animation quality, scale, position, voice-sync preference, and animation intensity.
