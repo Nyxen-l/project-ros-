@@ -1,3 +1,7 @@
+## 2026-12-27
+
+- Hardened launcher startup against unreadable, malformed, or structurally invalid `launcher_settings.toml` files. The launcher now reports a concise configuration error instead of exposing a TOML traceback; added regression tests for malformed TOML, invalid `[ai]` structure, read failures, and launcher error reporting.
+
 ## 2026-12-26
 
 - Verified the December 25 Ollama HTTP-error redaction regression in the complete GitHub Actions suite: Python 3.11, Python 3.13, and the PyQt6 character-render smoke test all passed. The Discord log workflow also completed successfully; its job result confirms workflow completion, not independent delivery verification.
