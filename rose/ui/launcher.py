@@ -17,8 +17,17 @@ def load_launcher_settings(path: str | Path | None = None) -> dict[str, str]:
     settings_path = Path(path) if path else project_root() / "launcher_settings.toml"
     if not settings_path.exists():
         return {"provider": "openai", "model": "gpt-4o-mini", "base_url": "http://127.0.0.1:11434"}
-    data = tomllib.loads(settings_path.read_text(encoding="utf-8"))
+    try:
+        raw_settings = settings_path.read_text(encoding="utf-8")
+    except OSError:
+        raise ValueError("Could not read launcher_settings.toml.") from None
+    try:
+        data = tomllib.loads(raw_settings)
+    except tomllib.TOMLDecodeError:
+        raise ValueError("launcher_settings.toml is malformed. Check its TOML syntax.") from None
     ai = data.get("ai", {})
+    if not isinstance(ai, dict):
+        raise ValueError("The [ai] section in launcher_settings.toml must be a table.")
     provider = ai.get("provider", "openai")
     model = ai.get("model", "gpt-4o-mini")
     base_url = ai.get("base_url", "http://127.0.0.1:11434")
