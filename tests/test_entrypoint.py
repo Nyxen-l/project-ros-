@@ -166,7 +166,7 @@ class LauncherSettingsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "launcher_settings.toml"
             path.write_text('ai = "ollama"\n', encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, r"\\[ai\\] section"):
+            with self.assertRaisesRegex(ValueError, r"\[ai\] section"):
                 load_launcher_settings(path)
 
     def test_unreadable_launcher_settings_raise_actionable_error(self):
