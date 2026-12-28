@@ -1,3 +1,7 @@
+## 2026-12-28
+
+- Reject unsupported or non-string saved AI provider values instead of silently falling back to OpenAI. This prevents malformed settings from unexpectedly selecting a hosted provider; added regression coverage for unknown strings and non-string TOML values.
+
 ## 2026-12-27
 
 - Hardened launcher startup against unreadable, malformed, or structurally invalid `launcher_settings.toml` files. The launcher now reports a concise configuration error instead of exposing a TOML traceback; added regression tests for malformed TOML, invalid `[ai]` structure, read failures, and launcher error reporting.
