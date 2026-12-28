@@ -31,8 +31,8 @@ def load_launcher_settings(path: str | Path | None = None) -> dict[str, str]:
     provider = ai.get("provider", "openai")
     model = ai.get("model", "gpt-4o-mini")
     base_url = ai.get("base_url", "http://127.0.0.1:11434")
-    if provider not in {"openai", "ollama"}:
-        provider = "openai"
+    if not isinstance(provider, str) or provider not in {"openai", "ollama"}:
+        raise ValueError("The provider in launcher_settings.toml must be 'openai' or 'ollama'.")
     if not isinstance(model, str) or not model.strip():
         model = "gpt-4o-mini" if provider == "openai" else ""
     if not isinstance(base_url, str) or not base_url.strip():
