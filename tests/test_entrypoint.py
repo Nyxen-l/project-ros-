@@ -162,6 +162,17 @@ class LauncherSettingsTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "malformed"):
                 load_launcher_settings(path)
 
+    def test_unsupported_or_non_string_saved_provider_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "launcher_settings.toml"
+            for provider_value in ('"unknown"', '["ollama"]'):
+                with self.subTest(provider_value=provider_value):
+                    path.write_text(
+                        f"[ai]\\nprovider = {provider_value}\\n", encoding="utf-8"
+                    )
+                    with self.assertRaisesRegex(ValueError, "provider.*openai.*ollama"):
+                        load_launcher_settings(path)
+
     def test_non_table_ai_settings_are_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "launcher_settings.toml"
