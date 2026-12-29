@@ -1,3 +1,7 @@
+## 2026-12-29
+
+- Fixed the saved-provider regression fixtures to write valid TOML, so the tests exercise unsupported string and non-string provider values rather than malformed syntax. This corrects the CI failure found on the December 28 commit.
+
 ## 2026-12-28
 
 - Reject unsupported or non-string saved AI provider values instead of silently falling back to OpenAI. This prevents malformed settings from unexpectedly selecting a hosted provider; added regression coverage for unknown strings and non-string TOML values.
