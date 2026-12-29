@@ -168,7 +168,7 @@ class LauncherSettingsTests(unittest.TestCase):
             for provider_value in ('"unknown"', '["ollama"]'):
                 with self.subTest(provider_value=provider_value):
                     path.write_text(
-                        f"[ai]\\nprovider = {provider_value}\\n", encoding="utf-8"
+                        f"[ai]\nprovider = {provider_value}\n", encoding="utf-8"
                     )
                     with self.assertRaisesRegex(ValueError, "provider.*openai.*ollama"):
                         load_launcher_settings(path)
