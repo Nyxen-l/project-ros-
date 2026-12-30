@@ -69,11 +69,15 @@ def list_ollama_models(
         raise ProviderError("Ollama model-list response did not contain a model list.")
 
     names: list[str] = []
+    seen: set[str] = set()
     for item in models:
         if not isinstance(item, dict):
             raise ProviderError("Ollama returned an invalid model entry.")
         name = item.get("id")
         if not isinstance(name, str) or not name.strip():
             raise ProviderError("Ollama returned a model without a valid identifier.")
-        names.append(name.strip())
+        clean_name = name.strip()
+        if clean_name not in seen:
+            seen.add(clean_name)
+            names.append(clean_name)
     return tuple(names)
