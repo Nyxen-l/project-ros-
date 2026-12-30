@@ -34,6 +34,22 @@ class OllamaModelDiscoveryTests(unittest.TestCase):
         self.assertEqual(list_ollama_models(), ())
 
     @patch("rose.providers.ollama_models.urlopen")
+    def test_duplicate_model_ids_are_removed_without_reordering(self, mock_urlopen):
+        mock_urlopen.return_value = BytesIO(json.dumps({
+            "object": "list",
+            "data": [
+                {"id": "qwen2.5:7b"},
+                {"id": "llama3.2:3b"},
+                {"id": "qwen2.5:7b"},
+                {"id": " llama3.2:3b "},
+            ],
+        }).encode())
+        self.assertEqual(
+            list_ollama_models(),
+            ("qwen2.5:7b", "llama3.2:3b"),
+        )
+
+    @patch("rose.providers.ollama_models.urlopen")
     def test_custom_endpoint_is_used(self, mock_urlopen):
         mock_urlopen.return_value = BytesIO(b'{"object":"list","data":[]}')
         self.assertEqual(
