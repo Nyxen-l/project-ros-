@@ -1,3 +1,7 @@
+## 2026-12-31
+
+- Added timeout-boundary regression coverage for Ollama model discovery, ensuring boolean and integer-overflow timeout values are rejected before any network request.
+
 ## 2026-12-30
 
 - Deduplicated installed Ollama model IDs while preserving the server's first-seen order, so a future launcher model picker will not show repeated choices. Added a mocked regression test for repeated and whitespace-padded IDs.
