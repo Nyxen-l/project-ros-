@@ -115,6 +115,14 @@ class OllamaModelDiscoveryTests(unittest.TestCase):
             list_ollama_models(timeout=float("inf"))
         mock_urlopen.assert_not_called()
 
+    @patch("rose.providers.ollama_models.urlopen")
+    def test_boolean_and_overflowing_timeouts_are_rejected_before_network(self, mock_urlopen):
+        for timeout in (True, False, 10 ** 10000):
+            with self.subTest(timeout_type=type(timeout).__name__):
+                with self.assertRaises((TypeError, ValueError)):
+                    list_ollama_models(timeout=timeout)
+        mock_urlopen.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
