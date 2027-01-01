@@ -1,3 +1,7 @@
+## 2027-01-01
+
+- Added a regression test confirming Ollama model discovery rejects non-object entries in the model list with a sanitized provider error, rather than attempting to read fields from an unexpected value.
+
 ## 2026-12-31
 
 - Added timeout-boundary regression coverage for Ollama model discovery, ensuring boolean and integer-overflow timeout values are rejected before any network request.
@@ -16,7 +20,7 @@
 
 ## 2026-12-27
 
-- Hardened launcher startup against unreadable, malformed, or structurally invalid `launcher_settings.toml` files. The launcher now reports a concise configuration error instead of exposing a TOML traceback; added regression tests for malformed TOML, invalid `[ai]` structure, read failures, and launcher error reporting.
+- Hardened launcher startup against unreadable, malformed, or structurally invalid `launcher_settings.toml` files. The launcher now reports a concise configuration error instead of exposing a TOML traceback; added regression tests for malformed TOML, invalid [ai] structure, read failures, and launcher error reporting.
 
 ## 2026-12-26
 
