@@ -88,6 +88,15 @@ class OllamaModelDiscoveryTests(unittest.TestCase):
         self.assertNotIn("credentials", str(caught.exception))
 
     @patch("rose.providers.ollama_models.urlopen")
+    def test_non_object_model_entry_is_rejected(self, mock_urlopen):
+        mock_urlopen.return_value = BytesIO(json.dumps({
+            "object": "list",
+            "data": [{"id": "qwen2.5:7b"}, "unexpected-entry"],
+        }).encode())
+        with self.assertRaisesRegex(ProviderError, "invalid model entry"):
+            list_ollama_models()
+
+    @patch("rose.providers.ollama_models.urlopen")
     def test_malformed_or_unsupported_payload_is_rejected(self, mock_urlopen):
         for body in (b"not-json", b'{"data":[]}', b'{"object":"list","data":[{}]}'):
             with self.subTest(body=body):
