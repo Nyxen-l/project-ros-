@@ -1,5 +1,7 @@
 ## 2027-01-01
 
+- Fixed loopback Ollama requests being routed through HTTP_PROXY or system proxy settings, which could send local prompts off the machine and accept a proxy reply as the model response. Loopback chat and model discovery now connect directly; remote endpoints retain normal proxy handling.
+
 - Added a regression test confirming Ollama model discovery rejects non-object entries in the model list with a sanitized provider error, rather than attempting to read fields from an unexpected value.
 
 ## 2026-12-31

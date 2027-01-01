@@ -2,9 +2,10 @@
 import json
 import math
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
 from rose.core.providers import ProviderError
+from rose.providers.local_http import urlopen
 from rose.providers.ollama import OllamaChatProvider
 
 
