@@ -1,3 +1,7 @@
+## 2027-01-02
+
+- Documented the Ollama proxy privacy behavior: loopback endpoints bypass configured proxies, while custom non-loopback endpoints retain normal proxy handling. Added notes about the local HTTP regression tests.
+
 ## 2027-01-01
 
 - Fixed loopback Ollama requests being routed through HTTP_PROXY or system proxy settings, which could send local prompts off the machine and accept a proxy reply as the model response. Loopback chat and model discovery now connect directly; remote endpoints retain normal proxy handling.
