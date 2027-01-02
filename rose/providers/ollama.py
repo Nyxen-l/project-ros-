@@ -4,9 +4,10 @@ import json
 import math
 from urllib.parse import urlsplit
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request
 
 from rose.core.providers import ChatMessage, ChatResponse, ProviderError
+from rose.providers.local_http import urlopen
 
 
 class OllamaChatProvider:
