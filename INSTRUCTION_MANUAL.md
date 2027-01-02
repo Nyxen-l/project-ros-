@@ -51,7 +51,9 @@ provider = create_provider("ollama", model="your-local-model")
 
 A hosted, local, or third-party adapter should implement `AIProvider.complete(messages)`, accept a sequence of `ChatMessage` values, and return a `ChatResponse`. Provider adapters should raise `ProviderError` for sanitized request/configuration failures. The built-in adapters include OpenAI and Ollama endpoint configuration accepts valid HTTP(S) base URLs only; embedded credentials, query strings, and URL fragments are rejected before connecting. Keep authentication material out of the endpoint field.
 
-Ollama connects to a locally hosted service (default: `http://127.0.0.1:11434`) and requires a model already available to that service. Construct it with `OllamaChatProvider(model="your-model")` or provide a custom `base_url` and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. The desktop launcher now exposes OpenAI and Ollama selection and passes the saved configuration into the desktop session. OpenAI credentials remain environment-only and are never saved. For read-only installed-model discovery, call `list_ollama_models(base_url)` from `rose.providers.ollama_models`; it uses `GET /v1/models`, returns a tuple of unique model IDs in first-seen server order (or an empty tuple when none are installed), applies a 3-second default timeout, and caps the response at 1 MiB. Discovery does not download or start models. The launcher model dropdown is not connected to discovery yet.
+Ollama connects to a locally hosted service (default: `http://127.0.0.1:11434`) and requires a model already available to that service. Construct it with `OllamaChatProvider(model="your-model")` or provide a custom `base_url` and timeout. Responses are capped at 4 MiB to bound memory use. It makes no cloud request and requires no API key. For read-only installed-model discovery, call `list_ollama_models(base_url)` from `rose.providers.ollama_models`; it uses `GET /v1/models`, returns a tuple of unique model IDs in first-seen server order (or an empty tuple when none are installed), applies a 3-second default timeout, and caps the response at 1 MiB. Discovery does not download or start models. The launcher model dropdown is not connected to discovery yet.
+
+For privacy, requests to loopback Ollama endpoints (`localhost`, `127.0.0.0/8`, and `::1`) bypass configured HTTP proxies and connect directly. This prevents local chat prompts and model-discovery requests from being sent to a proxy. Custom non-loopback endpoints continue to use the normal proxy settings, if configured.
 
 ## 5. Tests
 
@@ -61,7 +63,7 @@ Run the test suite:
 python -m unittest discover -v
 ```
 
-Tests use mocked providers and do not make live API requests.
+Tests use mocked providers and do not make live API requests. The loopback proxy regression tests start temporary HTTP servers on the local machine to verify that local requests bypass proxies while remote requests continue to use them.
 
 ## 6. Conversation display
 
